@@ -2,7 +2,8 @@
  'use strict';
  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
  const dialog=$('#showcase'),viewport=$('.viewport'),controls=$('.demoControls'),permalink=$('.permalink'),back=$('.return');
- const source='https://dutta.github.io/',media={3:'advent.webp',6:'dribble.png',7:'neweyecolor.gif',8:'icu.png',9:'intel4.png'};
+ const doors={"pave": "Film Room", "unsupervised": "Defensive Meeting Room", "nfl3d": "Ball Flight Lab", "ngs": "Replay Booth", "omaha": "Equipment Room", "game_theory": "Practice Court", "patient": "Medical Suite", "sofy4web": "Network Operations", "intellect": "Press Room", "advent": "Workshop"};
+ const media={3:'advent.webp',6:'dribble.png',7:'neweyecolor.gif',8:'icu.png',9:'intel4.png'};
  const ratio={3:1050/1400,6:451/431,7:1,8:451/313,9:2368/1348};
  const alt={3:'The wall of lights in my Advent calendar',6:'Basketball play breakdown',7:'Sofy for Web logo',8:'Neural network diagram for ICU mortality prediction',9:'The InteLLect project'};
  const views={
@@ -21,12 +22,13 @@
  }
  function build(v){
    const i=v.index,[slug,name,cat,year,tag,head,a,b,credit,tools,label,url]=projects[i];
-   const full=i===4?'https://github.com/maksimhorowitz/nflscrapR':source+slug+'.html';
+   const door=i===4?link('https://github.com/maksimhorowitz/nflscrapR','View repository'):
+    '<a class="inline visit" href="'+slug+'.html">Enter '+doors[slug]+' <span aria-hidden="true">→</span></a>';
    const photo=v.football?'':'<figure><img style="--ratio:'+ratio[i]+'" src="work/'+media[i]+'" alt="'+alt[i]+'"></figure>';
    const meta=tag+' · '+year;
    $('.modalMeta').textContent=meta;
    const intro='<div class="caseHeading">'+(v.football?'<div class="eyebrow mono">'+meta+'</div>':'')+'<h2 id="detail-title">'+name+'</h2><h3>'+head+'</h3></div>';
-   const links='<div class="caseLinks">'+link(full,i===3?'Watch the build':i===4?'View repository':'Full project')+(url?link(url,label):'')+'</div>';
+   const links='<div class="caseLinks">'+door+(url?link(url,label):'')+'</div>';
    const body='<div class="caseCopy"><p>'+a+'</p><p>'+b+'</p>'+links+'<div class="credits">'+credit+'<br>'+tools+'</div></div>';
    $('.caseBody').innerHTML=intro+photo+body;
    permalink.classList.remove('copied');permalink.href='#'+slug;$('.permalink span').textContent='Copy link';

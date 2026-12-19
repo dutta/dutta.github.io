@@ -1,497 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-142864443-1"></script>
-    <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d13">
+<title>ICU mortality prediction — Medical Suite · Rishav Dutta</title>
+<meta name="description" content="I trained a group of neural networks on the first 48 hours of ICU data. How many would need to agree?">
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="preload" as="image" href="rooms/patient.webp">
+<link rel="preload" as="font" type="font/woff2" href="assets/typekit/space-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="rooms/tour.css">
+<noscript><style>#map:target{display:block;background:#090d13}html:has(#map:target){overflow:hidden}#map .directory{width:85%;top:7%;height:93%}.model span{display:none}.model{cursor:auto}</style></noscript>
+<script defer src="cityfloor.js"></script><script defer src="turf.js"></script>
+<script defer src="rig.js"></script><script defer src="arena.js"></script>
+<script defer src="rooms/visit.js"></script>
 
-    gtag('config', 'UA-142864443-1');
-    </script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <link rel="shortcut icon" href="img/favicon.png">
-    <meta name="author" content="Rishav Dutta">
-    <meta name="description" content="Predicting Patient Mortality from ICU Data through a Quorum of Neural Networks">
-    <title>Patient Mortality Prediction | Rishav Dutta</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-
-    <style>
-        /* ── Reset & Base ── */
-        *, *::before, *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --bg: #0a0a0f;
-            --elevated: #111116;
-            --card: #16161c;
-            --accent: #FF3C00;
-            --accent-glow: #FF6B35;
-            --text: #E8E0D4;
-            --muted: #8A8478;
-            --dim: #4A4640;
-            --font-display: 'Syne', sans-serif;
-            --font-body: 'Crimson Pro', serif;
-            --font-mono: 'Space Mono', monospace;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: var(--font-body);
-            font-size: 18px;
-            line-height: 1.7;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-
-        a {
-            color: var(--accent);
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-
-        a:hover {
-            color: var(--accent-glow);
-        }
-
-        ::selection {
-            background: var(--accent);
-            color: var(--bg);
-        }
-
-        /* ── Nav ── */
-        nav {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
-            background: rgba(10, 10, 15, 0.85);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(138, 132, 120, 0.1);
-            padding: 0 48px;
-            height: 64px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .nav-logo {
-            font-family: var(--font-display);
-            font-weight: 800;
-            font-size: 1.4rem;
-            color: var(--text);
-            letter-spacing: -0.02em;
-        }
-
-        .nav-logo:hover {
-            color: var(--accent);
-        }
-
-        .nav-back {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--muted);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .nav-back:hover {
-            color: var(--accent);
-        }
-
-        .nav-back-arrow {
-            display: inline-block;
-            transition: transform 0.3s ease;
-        }
-
-        .nav-back:hover .nav-back-arrow {
-            transform: translateX(-4px);
-        }
-
-        /* ── Hero ── */
-        .hero {
-            padding: 140px 48px 80px;
-            max-width: 1200px;
-            margin: 0 auto;
-            border-bottom: 1px solid var(--dim);
-        }
-
-        .hero-label {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--accent);
-            margin-bottom: 24px;
-        }
-
-        .hero h1 {
-            font-family: var(--font-display);
-            font-size: clamp(2rem, 5vw, 3.2rem);
-            font-weight: 700;
-            line-height: 1.15;
-            color: var(--text);
-            margin-bottom: 32px;
-            max-width: 900px;
-        }
-
-        .hero-meta {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            flex-wrap: wrap;
-        }
-
-        .hero-meta-item {
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            color: var(--muted);
-            letter-spacing: 0.02em;
-        }
-
-        .hero-meta-item span {
-            color: var(--text);
-        }
-
-        .hero-meta-divider {
-            width: 4px;
-            height: 4px;
-            border-radius: 50%;
-            background: var(--dim);
-        }
-
-        /* ── Two-Column Layout ── */
-        .content-wrapper {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 64px 48px 120px;
-            display: grid;
-            grid-template-columns: 280px 1fr;
-            gap: 80px;
-        }
-
-        /* ── Sidebar ── */
-        .sidebar {
-            position: sticky;
-            top: 100px;
-            align-self: start;
-        }
-
-        .sidebar-section {
-            margin-bottom: 40px;
-        }
-
-        .sidebar-heading {
-            font-family: var(--font-mono);
-            font-size: 0.65rem;
-            text-transform: uppercase;
-            letter-spacing: 0.2em;
-            color: var(--dim);
-            margin-bottom: 16px;
-        }
-
-        .sidebar-links {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .sidebar-links a {
-            font-family: var(--font-body);
-            font-size: 1rem;
-            color: var(--muted);
-            transition: color 0.3s ease, padding-left 0.3s ease;
-        }
-
-        .sidebar-links a:hover {
-            color: var(--accent);
-            padding-left: 8px;
-        }
-
-        .sidebar-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .tag {
-            font-family: var(--font-mono);
-            font-size: 0.7rem;
-            padding: 4px 12px;
-            border: 1px solid var(--dim);
-            border-radius: 100px;
-            color: var(--muted);
-            letter-spacing: 0.05em;
-            transition: all 0.3s ease;
-        }
-
-        .tag:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        .sidebar-link-external {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            color: var(--accent);
-            padding: 10px 20px;
-            border: 1px solid var(--accent);
-            border-radius: 6px;
-            transition: all 0.3s ease;
-            margin-top: 8px;
-        }
-
-        .sidebar-link-external:hover {
-            background: var(--accent);
-            color: var(--bg);
-        }
-
-        /* ── Main Content ── */
-        .main-content section {
-            margin-bottom: 56px;
-        }
-
-        .main-content h2 {
-            font-family: var(--font-display);
-            font-size: 1.5rem;
-            font-weight: 600;
-            color: var(--text);
-            margin-bottom: 24px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid rgba(74, 70, 64, 0.4);
-        }
-
-        .main-content p {
-            color: var(--muted);
-            font-size: 1.1rem;
-            line-height: 1.8;
-            margin-bottom: 20px;
-        }
-
-        /* ── PDF Embed ── */
-        .pdf-container {
-            background: var(--card);
-            border: 1px solid rgba(74, 70, 64, 0.3);
-            border-radius: 12px;
-            overflow: hidden;
-            margin-bottom: 56px;
-            position: relative;
-        }
-
-        .pdf-container-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 24px;
-            background: var(--elevated);
-            border-bottom: 1px solid rgba(74, 70, 64, 0.3);
-        }
-
-        .pdf-container-label {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--muted);
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
-        .pdf-container embed {
-            display: block;
-            width: 100%;
-            height: 700px;
-            border: none;
-        }
-
-        /* ── Abstract Card ── */
-        .abstract-card {
-            background: var(--card);
-            border: 1px solid rgba(74, 70, 64, 0.3);
-            border-radius: 12px;
-            padding: 40px;
-        }
-
-        .abstract-card p {
-            color: var(--text);
-            font-size: 1.1rem;
-            line-height: 1.9;
-            margin-bottom: 0;
-        }
-
-        /* ── Footer ── */
-        footer {
-            border-top: 1px solid var(--dim);
-            padding: 48px;
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .footer-back {
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--muted);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .footer-back:hover {
-            color: var(--accent);
-        }
-
-        .footer-back:hover .footer-arrow {
-            transform: translateX(-4px);
-        }
-
-        .footer-arrow {
-            transition: transform 0.3s ease;
-        }
-
-        .footer-copy {
-            font-family: var(--font-mono);
-            font-size: 0.7rem;
-            color: var(--dim);
-        }
-
-        /* ── Responsive ── */
-        @media (max-width: 900px) {
-            nav {
-                padding: 0 24px;
-            }
-
-            .hero {
-                padding: 120px 24px 60px;
-            }
-
-            .content-wrapper {
-                grid-template-columns: 1fr;
-                padding: 40px 24px 80px;
-                gap: 48px;
-            }
-
-            .sidebar {
-                position: static;
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 24px;
-            }
-
-            .sidebar-section {
-                margin-bottom: 0;
-            }
-
-            .pdf-container embed {
-                height: 500px;
-            }
-
-            footer {
-                padding: 40px 24px;
-                flex-direction: column;
-                gap: 16px;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .hero h1 {
-                font-size: 1.6rem;
-            }
-
-            .sidebar {
-                grid-template-columns: 1fr;
-            }
-
-            .pdf-container embed {
-                height: 400px;
-            }
-
-            .abstract-card {
-                padding: 24px;
-            }
-        }
-    </style>
 </head>
-
-<body>
-
-    <!-- Nav -->
-    <nav>
-        <a href="index.html" class="nav-logo">RD.</a>
-        <a href="index.html#projects" class="nav-back">
-            <span class="nav-back-arrow">&larr;</span> Back to Projects
-        </a>
-    </nav>
-
-    <!-- Hero -->
-    <section class="hero">
-        <div class="hero-label">Research Paper</div>
-        <h1>Predicting Patient Mortality from ICU Data through a Quorum of Neural Networks</h1>
-        <div class="hero-meta">
-            <div class="hero-meta-item">By <span>Rishav Dutta</span></div>
-            <div class="hero-meta-divider"></div>
-            <div class="hero-meta-item">PhysioNet Challenge 2012</div>
-        </div>
-    </section>
-
-    <!-- Two-Column Layout -->
-    <div class="content-wrapper">
-
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-section">
-                <div class="sidebar-heading">On this page</div>
-                <ul class="sidebar-links">
-                    <li><a href="#paper">Full Paper</a></li>
-                    <li><a href="#overview">Overview</a></li>
-                    <li><a href="#abstract">Abstract</a></li>
-                </ul>
-            </div>
-
-            <div class="sidebar-section">
-                <div class="sidebar-heading">Tags</div>
-                <div class="sidebar-tags">
-                    <span class="tag">Deep Learning</span>
-                    <span class="tag">Healthcare</span>
-                    <span class="tag">Neural Networks</span>
-                    <span class="tag">ICU</span>
-                    <span class="tag">PhysioNet</span>
-                </div>
-            </div>
-
-            <div class="sidebar-section">
-                <div class="sidebar-heading">Data Source</div>
-                <a href="https://physionet.org/challenge/2012/" target="_blank" rel="noopener noreferrer" class="sidebar-link-external">
-                    PhysioNet Challenge &nearr;
-                </a>
-            </div>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="main-content">
+<body data-room="6" id="entrance">
+<a class="skip" href="#project">Skip to project</a>
+<header class="mast">
+ <a class="home" href="index.html" aria-label="Rishav Dutta home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 46">
+<path fill="currentColor" fill-rule="evenodd" d="M9 2h22Q46 2 43 16q-1.5 8-10 12l6 16H24l-4-14h-3l-3 14H0zm11 10-1.7 8h6.2q4.4 0 5.2-4t-4-4z M49 2h16Q86 2 81 23T56 44H40zm11 11-4.3 20h2.6q7.3 0 9.5-10t-5-10z"/>
+<path fill="#ff4b0b" d="M79 34h11l-2 10H77z"/></svg>
+</a>
+ <nav aria-label="Stadium"><a href="index.html#projects" class="sheet">Play sheet</a><a class="open-map" href="#map" aria-haspopup="dialog"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16"/></svg> Stadium map</a></nav>
+</header>
+<main>
+<section class="entry" aria-labelledby="room-title">
+ <div class="set"><img hidden id="speaker" alt="" src="assets/tower.svg"><canvas aria-hidden="true"></canvas><div class="darken"></div></div>
+ <div class="intro">
+  <div class="words">
+   <p class="eyeline"><span>Room 07</span><i></i>Medical Suite</p>
+   <h1 id="room-title">ICU mortality<br> prediction<em>.</em></h1>
+   <p class="dek">I trained a group of neural networks on the first 48 hours of ICU data. How many would need to agree?</p>
+   <div class="actions"><a class="read" href="#project">Explore project <svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="shortcut" href="#paper">Read paper</a></div>
+  </div>
+  <button type="button" class="model" aria-label="Enlarge Medical Suite model" aria-haspopup="dialog"><img fetchpriority="high" width="1152" height="1006" src="rooms/patient.webp" alt="An examination table and a wall-mounted medical monitor."><span><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-5-5M11 7v8m-4-4h8M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg></span></button>
+ </div>
+ <nav class="journey" aria-label="Tour the stadium">
+  <a class="jump previous" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory"><i><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></i><span><small>Previous room</small>Practice Court</span></a>
+  <div class="track"><span>07</span><div><a class="tick" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><i></i><span>Film Room</span></a><a class="tick" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><i></i><span>Defensive Meeting Room</span></a><a class="tick" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><i></i><span>Ball Flight Lab</span></a><a class="tick" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><i></i><span>Replay Booth</span></a><a class="tick" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><i></i><span>Equipment Room</span></a><a class="tick" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory"><i></i><span>Practice Court</span></a><a class="tick" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction" aria-current="page"><i></i><span>Medical Suite</span></a><a class="tick" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><i></i><span>Network Operations</span></a><a class="tick" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><i></i><span>Press Room</span></a><a class="tick" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><i></i><span>Workshop</span></a></div><span>10</span></div>
+  <a class="jump next" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><i><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></i><span><small>Next room</small>Network Operations</span></a>
+ </nav>
+</section>
+<article id="project">
+ <div class="heading"><p class="eyeline">Research paper · PhysioNet Challenge 2012<i></i>2018</p><h2>Predicting Patient Mortality from ICU Data through a Quorum of Neural Networks</h2><div class="byline">Rishav Dutta</div></div>
+ <div class="body-grid">
+ <aside aria-label="Project links"><strong>Project links</strong><div class="sources"><a href="#paper">Full Paper <b>↓</b></a><a href="#overview">Overview <b>↓</b></a><a href="#abstract">Abstract <b>↓</b></a><a href="https://physionet.org/challenge/2012/" target="_blank" rel="noopener noreferrer">PhysioNet Challenge <b>↗</b></a></div><p class="topics">Deep Learning · Healthcare · Neural Networks · ICU · PhysioNet</p></aside>
+ <div class="content"><div class="copy">
 
             <!-- PDF Embed -->
             <section id="paper">
@@ -500,9 +56,9 @@
                     <div class="pdf-container-header">
                         <span class="pdf-container-label">patient.pdf</span>
                     </div>
-                    <embed src="img/patient.pdf" width="100%" height="700" type="application/pdf">
-                </div>
-            </section>
+                    <embed src="img/patient.pdf" width="100%" type="application/pdf">
+                </embed></div>
+            <a href="img/patient.pdf" class="paper-download" target="_blank" rel="noopener noreferrer">Open full PDF ↗</a></section>
 
             <!-- Overview -->
             <section id="overview">
@@ -512,7 +68,7 @@
                     PhysioNet challenge 2012.
                 </p>
                 <p>
-                    <strong style="color: var(--text);">Data:</strong>
+                    <strong>Data:</strong>
                     <a href="https://physionet.org/challenge/2012/" target="_blank" rel="noopener noreferrer">https://physionet.org/challenge/2012/</a>
                 </p>
             </section>
@@ -536,17 +92,23 @@
                 </div>
             </section>
 
-        </main>
-    </div>
-
-    <!-- Footer -->
-    <footer>
-        <a href="index.html#projects" class="footer-back">
-            <span class="footer-arrow">&larr;</span> Back to Projects
-        </a>
-        <span class="footer-copy">Rishav Dutta</span>
-    </footer>
-
+        </div></div>
+ </div>
+</article>
+</main>
+<footer>
+ <div><a class="sheet" href="index.html#projects">← Play sheet</a><a href="#entrance">Back to top ↑</a></div>
+ <a class="continue" href="sofy4web.html" data-to="7"><div><p class="eyeline">Next room<i></i>08</p><h2>Network Operations <svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></h2><p>Sofy for Web</p></div><img loading="lazy" src="rooms/sofy4web.webp" alt="" width="1152" height="1006"></a>
+</footer>
+<dialog id="map" aria-labelledby="map-title">
+ <div class="pinboard"><a class="pin" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><span>01</span></a><a class="pin" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><span>02</span></a><a class="pin" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><span>03</span></a><a class="pin" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><span>04</span></a><a class="pin" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><span>05</span></a><a class="pin" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory"><span>06</span></a><a class="pin" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction" aria-current="page"><span>07</span></a><a class="pin" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><span>08</span></a><a class="pin" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><span>09</span></a><a class="pin" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><span>10</span></a></div>
+ <div class="directory"><h2 id="map-title">Stadium map<em>.</em></h2><nav aria-label="Visit a room"><a class="door" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><span>01</span><strong>Film Room</strong><small>PaVE</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><span>02</span><strong>Defensive Meeting Room</strong><small>Man or zone?</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><span>03</span><strong>Ball Flight Lab</strong><small>NFL3D</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><span>04</span><strong>Replay Booth</strong><small>NGS Play Animation</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><span>05</span><strong>Equipment Room</strong><small>Omaha</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory"><span>06</span><strong>Practice Court</strong><small>Basketball game theory</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction" aria-current="page"><span>07</span><strong>Medical Suite</strong><small>ICU mortality prediction</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><span>08</span><strong>Network Operations</strong><small>Sofy for Web</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><span>09</span><strong>Press Room</strong><small>InteLLect</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><span>10</span><strong>Workshop</strong><small>AI Advent Calendar</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></nav></div>
+ <a class="exit" href="#entrance" aria-label="Close stadium map"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></a>
+</dialog>
+<dialog class="inspect" aria-label="Medical Suite close-up">
+ <img src="rooms/patient.webp" width="1152" height="1006" alt="An examination table and a wall-mounted medical monitor.">
+ <button type="button" class="exit" aria-label="Close enlarged view"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</dialog>
+<div class="travel" aria-hidden="true"><div class="destination"><span></span><strong></strong></div></div>
 </body>
-
 </html>

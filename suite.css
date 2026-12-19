@@ -185,3 +185,10 @@ html:has(#showcase.onModal[open]){scrollbar-gutter:stable}
  .onModal .modalMeta{font-size:.7rem;letter-spacing:.012em}
 }
 @media(max-width:340px){.onModal .modalMeta:before{display:none}}
+
+.sheetSub .tourMap{font-weight:600;display:inline-flex;align-items:center;gap:.5em;position:relative}
+.sheetSub .tourMap b{color:#b83c0e;font:800 1.2em/.7 Manrope,sans-serif}
+.sheetSub .tourMap:hover{color:#ae3300;text-decoration:underline}
+.sheetSub .tourMap:before{content:'';position:absolute;inset:-.6em 0}
+.caseLinks .visit span{transition:transform .2s}
+.caseLinks .visit:hover span{transform:translateX(.16em)}

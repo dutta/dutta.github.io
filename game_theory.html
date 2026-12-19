@@ -1,611 +1,53 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>A Game Theoretic Approach to Modelling Basketball — Rishav Dutta</title>
-  <link rel="shortcut icon" href="img/favicon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d13">
+<title>Basketball game theory — Practice Court · Rishav Dutta</title>
+<meta name="description" content="Which play would you call if the defense knew your tendencies?">
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="preload" as="image" href="rooms/game_theory.webp">
+<link rel="preload" as="font" type="font/woff2" href="assets/typekit/space-grotesk-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="rooms/tour.css">
+<noscript><style>#map:target{display:block;background:#090d13}html:has(#map:target){overflow:hidden}#map .directory{width:85%;top:7%;height:93%}.model span{display:none}.model{cursor:auto}</style></noscript>
+<script defer src="cityfloor.js"></script><script defer src="turf.js"></script>
+<script defer src="rig.js"></script><script defer src="arena.js"></script>
+<script defer src="rooms/visit.js"></script>
 
-  <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=UA-142864443-1"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'UA-142864443-1');
-  </script>
-
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-
-  <style>
-    /* ============================================
-       RESET & VARIABLES
-       ============================================ */
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    :root {
-      --bg: #0a0a0f;
-      --bg-elevated: #111116;
-      --bg-card: #16161c;
-      --accent: #FF3C00;
-      --accent-glow: #FF6B35;
-      --accent-dim: rgba(255, 60, 0, 0.15);
-      --text: #E8E0D4;
-      --text-muted: #8A8478;
-      --text-dim: #4A4640;
-      --border: rgba(232, 224, 212, 0.08);
-      --border-accent: rgba(255, 60, 0, 0.25);
-
-      --font-display: 'Syne', sans-serif;
-      --font-body: 'Crimson Pro', serif;
-      --font-mono: 'Space Mono', monospace;
-
-      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    html {
-      scroll-behavior: smooth;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 18px;
-      line-height: 1.7;
-      overflow-x: hidden;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    img {
-      max-width: 100%;
-      display: block;
-    }
-
-    /* ============================================
-       SCROLLBAR
-       ============================================ */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--text-dim); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
-
-    /* ============================================
-       NAVIGATION
-       ============================================ */
-    .nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 1000;
-      padding: 1.5rem 3rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(10, 10, 15, 0.92);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--border);
-      transition: all 0.4s var(--ease-out-expo);
-    }
-
-    .nav-logo {
-      font-family: var(--font-display);
-      font-weight: 800;
-      font-size: 1.1rem;
-      letter-spacing: 0.05em;
-      color: var(--text);
-    }
-
-    .nav-logo span {
-      color: var(--accent);
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 2.5rem;
-      list-style: none;
-      align-items: center;
-    }
-
-    .nav-links a {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      transition: color 0.3s;
-      position: relative;
-    }
-
-    .nav-links a::after {
-      content: '';
-      position: absolute;
-      bottom: -4px;
-      left: 0;
-      width: 0;
-      height: 1px;
-      background: var(--accent);
-      transition: width 0.3s var(--ease-out-expo);
-    }
-
-    .nav-links a:hover {
-      color: var(--text);
-    }
-
-    .nav-links a:hover::after {
-      width: 100%;
-    }
-
-    /* ============================================
-       HERO BANNER
-       ============================================ */
-    .hero-banner {
-      position: relative;
-      padding: 10rem 3rem 4rem;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border);
-      overflow: hidden;
-    }
-
-    .hero-banner::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-image:
-        linear-gradient(var(--border) 1px, transparent 1px),
-        linear-gradient(90deg, var(--border) 1px, transparent 1px);
-      background-size: 80px 80px;
-      opacity: 0.4;
-    }
-
-    .hero-banner-content {
-      position: relative;
-      z-index: 2;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    .hero-tag {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.25em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 1.5rem;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeUp 0.8s var(--ease-out-expo) 0.3s forwards;
-    }
-
-    .hero-tag::before {
-      content: '//';
-      margin-right: 0.5em;
-      opacity: 0.5;
-    }
-
-    .hero-title {
-      font-family: var(--font-display);
-      font-size: clamp(2rem, 5vw, 3.5rem);
-      font-weight: 800;
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-      margin-bottom: 1.5rem;
-      color: var(--text);
-      opacity: 0;
-      transform: translateY(30px);
-      animation: fadeUp 0.8s var(--ease-out-expo) 0.5s forwards;
-    }
-
-    .hero-authors {
-      display: flex;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 1rem;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeUp 0.8s var(--ease-out-expo) 0.7s forwards;
-    }
-
-    .hero-authors a {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      letter-spacing: 0.05em;
-      color: var(--accent-glow);
-      transition: color 0.3s;
-      border-bottom: 1px solid var(--border-accent);
-      padding-bottom: 2px;
-    }
-
-    .hero-authors a:hover {
-      color: var(--accent);
-    }
-
-    .hero-authors .separator {
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-    }
-
-    .hero-year {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.15em;
-      color: var(--text-muted);
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeUp 0.8s var(--ease-out-expo) 0.9s forwards;
-    }
-
-    /* ============================================
-       TWO-COLUMN LAYOUT
-       ============================================ */
-    .project-layout {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 4rem 3rem;
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 4rem;
-    }
-
-    /* Sidebar */
-    .sidebar {
-      position: sticky;
-      top: 6rem;
-      align-self: start;
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-    }
-
-    .sidebar-section {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-    }
-
-    .sidebar-section h3 {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 1rem;
-    }
-
-    .sidebar-links {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .sidebar-links li a {
-      font-family: var(--font-body);
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      transition: color 0.3s;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .sidebar-links li a::before {
-      content: '';
-      display: inline-block;
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--text-dim);
-      transition: background 0.3s;
-      flex-shrink: 0;
-    }
-
-    .sidebar-links li a:hover {
-      color: var(--accent-glow);
-    }
-
-    .sidebar-links li a:hover::before {
-      background: var(--accent);
-    }
-
-    .sidebar-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    .tag {
-      font-family: var(--font-mono);
-      font-size: 0.6rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      padding: 0.35rem 0.75rem;
-      border-radius: 100px;
-      background: var(--accent-dim);
-      color: var(--accent-glow);
-      border: 1px solid var(--border-accent);
-    }
-
-    /* Main Content */
-    .main-content {
-      min-width: 0;
-    }
-
-    .content-section {
-      margin-bottom: 3.5rem;
-    }
-
-    .content-section h2 {
-      font-family: var(--font-display);
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text);
-      margin-bottom: 1.5rem;
-      padding-bottom: 0.75rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .content-section h2::before {
-      content: '// ';
-      color: var(--accent);
-      font-weight: 400;
-    }
-
-    .content-section p {
-      color: var(--text-muted);
-      margin-bottom: 1rem;
-      font-size: 1.05rem;
-      line-height: 1.8;
-    }
-
-    /* PDF Embed */
-    .pdf-container {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      padding: 1rem;
-      margin-bottom: 2rem;
-    }
-
-    .pdf-container embed {
-      width: 100%;
-      height: 600px;
-      border-radius: 8px;
-    }
-
-    /* Video Embed */
-    .video-container {
-      position: relative;
-      width: 100%;
-      padding-bottom: 56.25%; /* 16:9 */
-      height: 0;
-      overflow: hidden;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-    }
-
-    .video-container iframe {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      border-radius: 12px;
-    }
-
-    /* Resource Links */
-    .resource-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .resource-list li {
-      display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
-      font-size: 0.95rem;
-    }
-
-    .resource-list li .label {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      flex-shrink: 0;
-      min-width: 70px;
-    }
-
-    .resource-list li a {
-      color: var(--accent-glow);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      border-bottom: 1px solid transparent;
-      transition: all 0.3s;
-      word-break: break-all;
-    }
-
-    .resource-list li a:hover {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-
-    /* ============================================
-       FOOTER
-       ============================================ */
-    .footer {
-      border-top: 1px solid var(--border);
-      padding: 3rem;
-      text-align: center;
-    }
-
-    .footer a {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      transition: color 0.3s;
-      position: relative;
-    }
-
-    .footer a::before {
-      content: '<- ';
-      color: var(--accent);
-    }
-
-    .footer a:hover {
-      color: var(--accent-glow);
-    }
-
-    /* ============================================
-       ANIMATIONS
-       ============================================ */
-    @keyframes fadeUp {
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* ============================================
-       RESPONSIVE
-       ============================================ */
-    @media (max-width: 900px) {
-      .project-layout {
-        grid-template-columns: 1fr;
-        padding: 2rem 1.5rem;
-        gap: 2rem;
-      }
-
-      .sidebar {
-        position: static;
-        flex-direction: row;
-        flex-wrap: wrap;
-      }
-
-      .sidebar-section {
-        flex: 1;
-        min-width: 200px;
-      }
-
-      .hero-banner {
-        padding: 8rem 1.5rem 3rem;
-      }
-
-      .nav {
-        padding: 1rem 1.5rem;
-      }
-
-      .nav-links {
-        gap: 1.5rem;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .nav-links {
-        gap: 1rem;
-      }
-
-      .nav-links a {
-        font-size: 0.6rem;
-      }
-
-      .hero-title {
-        font-size: 1.8rem;
-      }
-
-      .hero-authors {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
-      }
-
-      .pdf-container embed {
-        height: 400px;
-      }
-    }
-  </style>
 </head>
-
-<body>
-
-  <!-- Navigation -->
-  <nav class="nav">
-    <a href="index.html" class="nav-logo">R<span>D.</span></a>
-    <ul class="nav-links">
-      <li><a href="index.html#projects">Back to Projects</a></li>
-    </ul>
-  </nav>
-
-  <!-- Hero Banner -->
-  <section class="hero-banner">
-    <div class="hero-banner-content">
-      <div class="hero-tag">Research Paper</div>
-      <h1 class="hero-title">A Game Theoretic Approach to Modelling Basketball</h1>
-      <div class="hero-authors">
-        <a href="index.html">Rishav Dutta</a>
-        <span class="separator">&</span>
-        <a href="https://www.linkedin.com/in/dchakra/">Darshan Chakrabarti</a>
-      </div>
-      <div class="hero-year">2019</div>
-    </div>
-  </section>
-
-  <!-- Two-Column Layout -->
-  <div class="project-layout">
-
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="sidebar-section">
-        <h3>Resources</h3>
-        <ul class="sidebar-links">
-          <li><a href="#paper">Paper (PDF)</a></li>
-          <li><a href="#video">Video Abstract</a></li>
-          <li><a href="#links">Links & Data</a></li>
-        </ul>
-      </div>
-
-      <div class="sidebar-section">
-        <h3>Tags</h3>
-        <div class="sidebar-tags">
-          <span class="tag">Game Theory</span>
-          <span class="tag">Basketball</span>
-          <span class="tag">NBA</span>
-          <span class="tag">Analytics</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="main-content">
+<body data-room="5" id="entrance">
+<a class="skip" href="#project">Skip to project</a>
+<header class="mast">
+ <a class="home" href="index.html" aria-label="Rishav Dutta home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 46">
+<path fill="currentColor" fill-rule="evenodd" d="M9 2h22Q46 2 43 16q-1.5 8-10 12l6 16H24l-4-14h-3l-3 14H0zm11 10-1.7 8h6.2q4.4 0 5.2-4t-4-4z M49 2h16Q86 2 81 23T56 44H40zm11 11-4.3 20h2.6q7.3 0 9.5-10t-5-10z"/>
+<path fill="#ff4b0b" d="M79 34h11l-2 10H77z"/></svg>
+</a>
+ <nav aria-label="Stadium"><a href="index.html#projects" class="sheet">Play sheet</a><a class="open-map" href="#map" aria-haspopup="dialog"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16m6-14v16"/></svg> Stadium map</a></nav>
+</header>
+<main>
+<section class="entry" aria-labelledby="room-title">
+ <div class="set"><img hidden id="speaker" alt="" src="assets/tower.svg"><canvas aria-hidden="true"></canvas><div class="darken"></div></div>
+ <div class="intro">
+  <div class="words">
+   <p class="eyeline"><span>Room 06</span><i></i>Practice Court</p>
+   <h1 id="room-title">Basketball<br> game theory<em>.</em></h1>
+   <p class="dek">Which play would you call if the defense knew your tendencies?</p>
+   <div class="actions"><a class="read" href="#project">Explore project <svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="shortcut" href="#video">Watch abstract</a></div>
+  </div>
+  <button type="button" class="model" aria-label="Enlarge Practice Court model" aria-haspopup="dialog"><img fetchpriority="high" width="1152" height="1006" src="rooms/game_theory.webp" alt="A half court, hardwood, ball cart and hoop inside the stadium."><span><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-5-5M11 7v8m-4-4h8M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg></span></button>
+ </div>
+ <nav class="journey" aria-label="Tour the stadium">
+  <a class="jump previous" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><i><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></i><span><small>Previous room</small>Equipment Room</span></a>
+  <div class="track"><span>06</span><div><a class="tick" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><i></i><span>Film Room</span></a><a class="tick" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><i></i><span>Defensive Meeting Room</span></a><a class="tick" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><i></i><span>Ball Flight Lab</span></a><a class="tick" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><i></i><span>Replay Booth</span></a><a class="tick" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><i></i><span>Equipment Room</span></a><a class="tick" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory" aria-current="page"><i></i><span>Practice Court</span></a><a class="tick" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction"><i></i><span>Medical Suite</span></a><a class="tick" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><i></i><span>Network Operations</span></a><a class="tick" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><i></i><span>Press Room</span></a><a class="tick" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><i></i><span>Workshop</span></a></div><span>10</span></div>
+  <a class="jump next" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction"><i><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></i><span><small>Next room</small>Medical Suite</span></a>
+ </nav>
+</section>
+<article id="project">
+ <div class="heading"><p class="eyeline">Research paper<i></i>2019</p><h2>A Game Theoretic Approach to Modelling Basketball</h2><div class="byline"><a href="index.html">Rishav Dutta</a> <span> / </span> <a href="https://www.linkedin.com/in/dchakra/">Darshan Chakrabarti</a></div></div>
+ <div class="body-grid">
+ <aside aria-label="Project links"><strong>Project links</strong><div class="sources"><a href="#paper">Paper (PDF) <b>↓</b></a><a href="#video">Video Abstract <b>↓</b></a><a href="#links">Links &amp; Data <b>↓</b></a></div><p class="topics">Game Theory · Basketball · NBA · Analytics</p></aside>
+ <div class="content"><div class="copy">
 
       <!-- Paper Section -->
       <section id="paper" class="content-section">
@@ -613,20 +55,20 @@
         <p>The work that we have done in this paper is using data taken from the official NBA website.</p>
         <div class="pdf-container">
           <embed src="img/game_theory.pdf" type="application/pdf">
-        </div>
-      </section>
+        </embed></div>
+      <a href="img/game_theory.pdf" class="paper-download" target="_blank" rel="noopener noreferrer">Open full PDF ↗</a></section>
 
       <!-- Video Abstract Section -->
       <section id="video" class="content-section">
         <h2>Video Abstract</h2>
         <div class="video-container">
-          <iframe src="https://www.youtube.com/embed/tO0aIPZdAdE" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <iframe src="https://www.youtube.com/embed/tO0aIPZdAdE" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" title="Basketball game theory video"></iframe>
         </div>
       </section>
 
       <!-- Links Section -->
       <section id="links" class="content-section">
-        <h2>Links & Data</h2>
+        <h2>Links &amp; Data</h2>
         <ul class="resource-list">
           <li>
             <span class="label">Data</span>
@@ -643,13 +85,23 @@
         </ul>
       </section>
 
-    </main>
-  </div>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <a href="index.html#projects">Back to Projects</a>
-  </footer>
-
+    </div></div>
+ </div>
+</article>
+</main>
+<footer>
+ <div><a class="sheet" href="index.html#projects">← Play sheet</a><a href="#entrance">Back to top ↑</a></div>
+ <a class="continue" href="patient.html" data-to="6"><div><p class="eyeline">Next room<i></i>07</p><h2>Medical Suite <svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></h2><p>ICU mortality prediction</p></div><img loading="lazy" src="rooms/patient.webp" alt="" width="1152" height="1006"></a>
+</footer>
+<dialog id="map" aria-labelledby="map-title">
+ <div class="pinboard"><a class="pin" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><span>01</span></a><a class="pin" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><span>02</span></a><a class="pin" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><span>03</span></a><a class="pin" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><span>04</span></a><a class="pin" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><span>05</span></a><a class="pin" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory" aria-current="page"><span>06</span></a><a class="pin" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction"><span>07</span></a><a class="pin" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><span>08</span></a><a class="pin" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><span>09</span></a><a class="pin" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><span>10</span></a></div>
+ <div class="directory"><h2 id="map-title">Stadium map<em>.</em></h2><nav aria-label="Visit a room"><a class="door" href="pave.html" data-to="0" aria-label="01 Film Room · PaVE"><span>01</span><strong>Film Room</strong><small>PaVE</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="unsupervised.html" data-to="1" aria-label="02 Defensive Meeting Room · Man or zone?"><span>02</span><strong>Defensive Meeting Room</strong><small>Man or zone?</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="nfl3d.html" data-to="2" aria-label="03 Ball Flight Lab · NFL3D"><span>03</span><strong>Ball Flight Lab</strong><small>NFL3D</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="ngs.html" data-to="3" aria-label="04 Replay Booth · NGS Play Animation"><span>04</span><strong>Replay Booth</strong><small>NGS Play Animation</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="omaha.html" data-to="4" aria-label="05 Equipment Room · Omaha"><span>05</span><strong>Equipment Room</strong><small>Omaha</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="game_theory.html" data-to="5" aria-label="06 Practice Court · Basketball game theory" aria-current="page"><span>06</span><strong>Practice Court</strong><small>Basketball game theory</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="patient.html" data-to="6" aria-label="07 Medical Suite · ICU mortality prediction"><span>07</span><strong>Medical Suite</strong><small>ICU mortality prediction</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="sofy4web.html" data-to="7" aria-label="08 Network Operations · Sofy for Web"><span>08</span><strong>Network Operations</strong><small>Sofy for Web</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="intellect.html" data-to="8" aria-label="09 Press Room · InteLLect"><span>09</span><strong>Press Room</strong><small>InteLLect</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a><a class="door" href="advent.html" data-to="9" aria-label="10 Workshop · AI Advent Calendar"><span>10</span><strong>Workshop</strong><small>AI Advent Calendar</small><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></a></nav></div>
+ <a class="exit" href="#entrance" aria-label="Close stadium map"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></a>
+</dialog>
+<dialog class="inspect" aria-label="Practice Court close-up">
+ <img src="rooms/game_theory.webp" width="1152" height="1006" alt="A half court, hardwood, ball cart and hoop inside the stadium.">
+ <button type="button" class="exit" aria-label="Close enlarged view"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</dialog>
+<div class="travel" aria-hidden="true"><div class="destination"><span></span><strong></strong></div></div>
 </body>
 </html>
