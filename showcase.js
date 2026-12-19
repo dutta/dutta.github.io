@@ -2,7 +2,7 @@
  'use strict';
  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
  const home=document.body,dialog=$('#showcase'),viewport=$('.viewport'),controls=$('.demoControls'),permalink=$('.permalink'),back=$('.return');
- const doors={"pave": "Film Room", "unsupervised": "Defensive Meeting Room", "nfl3d": "Ball Flight Lab", "ngs": "Replay Booth", "omaha": "Equipment Room", "game_theory": "Practice Court", "patient": "Medical Suite", "sofy4web": "Network Operations", "intellect": "Press Room", "advent": "Workshop"};
+ const doors={"pave": "Film Room", "unsupervised": "Defensive Meeting Room", "nfl3d": "Ball Flight Lab", "ngs": "Replay Booth", "omaha": "Video Room", "game_theory": "Locker Room", "patient": "Medical Room", "sofy4web": "Network Operations", "intellect": "Press Room", "advent": "Workshop"};
  const media={3:'advent.webp',6:'dribble.png',7:'neweyecolor.gif',8:'icu.png',9:'intel4.png'};
  const ratio={3:1050/1400,6:451/431,7:1,8:451/313,9:2368/1348};
  const alt={3:'The wall of lights in my Advent calendar',6:'Basketball play breakdown',7:'Sofy for Web logo',8:'Neural network diagram for ICU mortality prediction',9:'The InteLLect project'};

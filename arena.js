@@ -1,5 +1,5 @@
 // Stadium, turf, concourses and boards share a single camera, measured in yards.
-window.createGround=function(canvas,portrait,tour){
+window.createGround=function(canvas,portrait){
  'use strict';
  const pi=Math.PI,cos=Math.cos,sin=Math.sin,abs=Math.abs;
  let seed=8522;
@@ -160,9 +160,13 @@ window.createGround=function(canvas,portrait,tour){
    }
    const reps=sideline?3:abs(u)>.99?5:6;
    const logo=(i%reps)/reps,end=logo+1/reps;
-   band(17,2.1,17,-1,solid,'1a1e26');
-   band(17.05,2.24,17,2.05,solid,'e5dbcb');
-   band(33,12.5,17.05,2.22,seats,shade,logo,end);
+   // The two field tunnels cut all the way through the bottom rows.
+   const portal=y===-20&&Math.abs(x+5)===35&&v<-.999;
+   if(!portal){
+     band(17,2.1,17,-1,solid,'1a1e26');
+     band(17.05,2.24,17,2.05,solid,'e5dbcb')
+   }
+   band(33,12.5,portal?22.8:17.05,portal?5.92:2.22,seats,shade,logo,end);
    band(34,13.5,33,12.5,solid,'10131a');
    band(34,14.2,34,13.5,solid,'9aabb3');
    band(33,18.4,34,14.13,suite,shade,logo,end);
@@ -186,8 +190,30 @@ window.createGround=function(canvas,portrait,tour){
      band(46,37.4,46,36.5,solid,'c4cfd2')
    }
  }
- // When the play sheet opens a room the existing field, city, seats, lights and
- // GPU buffers remain live. Keep the end boards in their own draw group.
+ // The approach uses exactly these openings on the home page and the tour.
+ for(const x of [-35,35]){
+   const signage=paint(1024,128,(g,w,h)=>{
+     g.fillStyle='#161d27';g.fillRect(0,0,w,h);
+     g.fillStyle='#fa5519';g.fillRect(0,0,145,h);g.fillRect(w-145,0,145,h);
+     g.fillStyle='#fff9eb';g.font='400 83px Lineup';g.textAlign='center';g.letterSpacing='6px';
+     g.fillText('FIELD ACCESS',w/2,100,629);
+     g.fillStyle='#151c26';g.font='700 90px Space';g.fillText(x<0?'W':'E',72,96);g.fillText(x<0?'W':'E',w-72,96)
+   });
+   box(x-5,-44.45,4.2,x+5,-36,5.94,'434f5d');
+   box(x-5.06,-44.38,5.93,x+5.06,-35.86,6.04,'98a4ab');
+   box(x-5.01,-36.3,4.22,x+5.01,-35.94,4.41,'ff5a17');
+   quad([x-4.94,-35.93,5.76],[x+4.94,-35.93,5.76],[x+4.94,-35.93,4.5],[x-4.94,-35.93,4.5],signage);
+   for(const s of [-1,1]){
+     box(x+s*3.22,-44.54,-.25,x+s*5,-36,4.2,'293440');
+     box(x+s*3.32,-36.24,0,x+s*3.48,-35.9,4.2,'fc5a16');
+     for(let j=0;j<4;j++)box(x+s*3.7,-36.09,.4+j*.33,x+s*4.88,-35.94,.56+j*.33,'788995')
+   }
+   // Recessed, dark entrance when seen from the stands. The lit passage
+   // shares these dimensions and is rendered in front as the camera approaches.
+   const shade=paint(2,2,g=>{g.fillStyle='#070b13';g.fillRect(0,0,2,2)});
+   shade.gate=x;
+   quad([x-3.22,-37,4.2],[x+3.22,-37,4.2],[x+3.22,-37,0],[x-3.22,-37,0],shade)
+ }
  const structure=solid;
  const backdrop=portrait?paint(2,2,g=>{g.fillStyle='white';g.fillRect(0,0,2,2)}):null;
  if(backdrop)backdrop.home=true;
@@ -231,7 +257,7 @@ window.createGround=function(canvas,portrait,tour){
     box(x-3,sign*33.3,.04,x+2,sign*34.22,1.1,'ea501e')
    }
    for(let i=0;i<94;i++){
-    const x=rand()*68-34,y=(29.1+rand()*6)*sign;
+    const x=rand()*60-30,y=(29.1+rand()*6)*sign;
     const h=1.62+rand()*.42,off=rand()*.12-.06,skin=rand()<.6?'96684c':'e3b492';
     const player=rand()<.58,color=player?(sign===1?'c14114':'deded9'):(rand()<.48?'202936':'2f2421');
     const shorts=player?'dddcd8':'212332';
@@ -260,15 +286,6 @@ window.createGround=function(canvas,portrait,tour){
    for(const b of batches.slice(first))b.home=true;
    solid=structure
  }
- // In tour mode the field graphics and the score structure share the bowl's depth buffer.
- let surface,frame;
- if(tour){
-   surface=batch(tour.pitch);surface.dynamic=true;
-   plane(-48,-24,48,24,.045,surface,gl?1:12);
-   const start=batches.length;
-   frame=tour.install({paint,quad,box,batch});
-   for(const b of batches.slice(start))b.stage=true
- }
  // The camera uses a shifted principal point so the same geometry can frame the copy.
  const project=(x,y,z=0)=>{const c=view,dx=x-c.x,dy=y-c.y,dz=z-c.z,l=dy*c.c-dx*c.s,D=c.d-l*c.ce-dz*c.se,k=c.f/Math.max(.3,D);
    return [c.u+(dx*c.c+dy*c.s)*k,c.v+(l*c.se-dz*c.ce)*k,k,D]};
@@ -284,18 +301,11 @@ window.createGround=function(canvas,portrait,tour){
    attribute vec3 pos, color;
    attribute vec2 tex;
    uniform vec4 origin,rot,scale,mist;
-   uniform vec4 gantry;
-   uniform vec2 dimension;
    varying vec2 uv;
    varying vec3 shade;
    varying float dist;
    void main(){
     vec3 p=pos-origin.xyz;
-    if(gantry.w>0.){
-      vec2 point=vec2(pos.x*dimension.x,-pos.y-gantry.z);
-      p.xy=mat2(gantry.x,gantry.y,-gantry.y,gantry.x)*point-origin.xy;
-      p.z=(pos.z-17.)*dimension.y+17.-origin.z;
-    }
     float l=dot(p.xy,vec2(-rot.y,rot.x));
     float d=origin.w-l*rot.z-p.z*rot.w;
     vec2 q=vec2(dot(p.xy,rot.xy),l*rot.w-p.z*rot.z);
@@ -311,11 +321,6 @@ window.createGround=function(canvas,portrait,tour){
    varying vec3 shade;
    varying float dist;
    void main(){
-     if(cue.x>1.5){
-      vec4 projected=texture2D(diffuse,uv);
-      gl_FragColor=vec4(projected.rgb,projected.a*cue.y);
-      return;
-    }
     vec2 coords=uv;
      float edge=0.;
      if(cue.x>.5){
@@ -336,7 +341,7 @@ window.createGround=function(canvas,portrait,tour){
    const attr=['pos','tex','color'].map(name=>gl.getAttribLocation(prog,name)),uniform=name=>gl.getUniformLocation(prog,name);
    for(let a of attr)gl.enableVertexAttribArray(a);
    const angle=uniform('rot'),anchor=uniform('origin'),lens=uniform('scale'),mist=uniform('mist');
-   const cue=uniform('cue'),gantry=uniform('gantry'),dimension=uniform('dimension');
+   const cue=uniform('cue');
    const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),aniso=gl.getExtension('EXT_texture_filter_anisotropic');
    gl.clearColor(0,0,0,0);
    for(const b of batches){
@@ -359,16 +364,18 @@ window.createGround=function(canvas,portrait,tour){
      b.tex=tex;b.image=null
    }
    // Let the depth test discard obscured parts of the grass and surrounding city.
-   const order=[...batches.filter(b=>b!==field&&b!==base&&!b.stage&&b!==surface),field,base,
-       ...batches.filter(b=>b.stage||b===surface)];
+   const order=[...batches.filter(b=>b!==field&&b!==base),field,base];
    let light=false;
    return function draw(v){
+    gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
+    gl.clearColor(0,0,0,0);
+    for(const a of attr)gl.enableVertexAttribArray(a);
     view=v;
     if(v.pregame)loadBoard(v.compact);
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform4f(angle,v.c,v.s,v.ce,v.se);gl.uniform4f(anchor,v.x,v.y,v.z,v.d);
     gl.uniform4f(lens,2*v.f/v.w,-2*v.f/v.h,v.u*2/v.w-1,1-v.v*2/v.h);
-    const near=Math.max(1.35,v.d*.46-32),far=1160;
+    const near=v.near||Math.max(1.35,v.d*.46-32),far=1160;
     gl.uniform4f(mist,v.d,Math.min(1.4,Math.max(.12,1.4-v.d*.0045)),(far+near)/(far-near),2*far*near/(far-near));
     if(light!==!!v.fast){
       light=!!v.fast;
@@ -377,39 +384,16 @@ window.createGround=function(canvas,portrait,tour){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,light?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR_MIPMAP_LINEAR)
     }
     for(let b of order){
+      if(b.gate&&v.gate===b.gate)continue;
       if(b===(v.pregame?fascia:ident))continue;
-      if(tour){
-        if(b.home&&v.score)continue;
-        if(b.stage&&!(v.score?.height>0))continue;
-        if(b===surface&&!(v.ink>.001))continue;
-        if(b===frame){
-          // The video structure replaces the bays behind it. Start a fresh depth pass
-          // so a corner of the old upper deck cannot pierce the face of the screen.
-          gl.clear(gl.DEPTH_BUFFER_BIT)
-        }
-        if(b.stage) {
-          gl.uniform4f(gantry,v.score.c,v.score.s,v.score.radius,1);
-          gl.uniform2f(dimension,v.score.width,v.score.height)
-        }else gl.uniform4f(gantry,0,0,0,0);
-        if((b===frame&&frame.version!==tour.version)||(b===surface&&surface.version!==tour.tick)){
-          gl.bindTexture(gl.TEXTURE_2D,b.tex);
-          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,b===frame?tour.sign:tour.pitch);
-          if(b===frame)gl.generateMipmap(gl.TEXTURE_2D);
-          b.version=b===frame?tour.version:tour.tick
-        }
-      }
       const airing=v.pregame&&b===video,band=b===ident;
       const mat=b===video&&!airing?logoBoard:b;
-      if(b===surface){
-        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-        gl.uniform3f(cue,2,v.ink,0)
-      }else gl.uniform3f(cue,airing?1:band?-1:0,v.program||0,v.ribbon||0);
+      gl.uniform3f(cue,airing?1:band?-1:0,v.program||0,v.ribbon||0);
       gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.bindTexture(gl.TEXTURE_2D,mat.tex);
       gl.vertexAttribPointer(attr[0],3,gl.FLOAT,false,32,0);
       gl.vertexAttribPointer(attr[1],2,gl.FLOAT,false,32,12);
       gl.vertexAttribPointer(attr[2],3,gl.FLOAT,false,32,20);
       gl.drawArrays(gl.TRIANGLES,0,b.count);
-      if(b===surface)gl.disable(gl.BLEND)
     }
    }
  }
@@ -421,16 +405,11 @@ window.createGround=function(canvas,portrait,tour){
     const ratio=canvas.width/v.w;
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,v.w,v.h);
     for(let q of quads){
-      if(q[4].home&&v.score)continue;
-      if(q[4].stage&&!(v.score?.height>0))continue;
-      if(q[4]===surface&&!(v.ink>.001))continue;
-      const points=q[4].stage?q.slice(0,4).map(([x,y,z])=>{
-        const m=v.score;x*=m.width;y=-y-m.radius;return project(x*m.c-y*m.s,x*m.s+y*m.c,(z-17)*m.height+17)
-      }):[project(...q[0]),project(...q[1]),project(...q[2]),project(...q[3])];
+      const points=[project(...q[0]),project(...q[1]),project(...q[2]),project(...q[3])];
       if(points.some(p=>p[3]<.25)||points.every(p=>p[0]<0)||points.every(p=>p[1]<0)||points.every(p=>p[0]>v.w)||points.every(p=>p[1]>v.h))continue;
       visible.push([q,points,q[4]===base?2000:(q[4]===field?1000:0)+(points[0][3]+points[1][3]+points[2][3]+points[3][3])/4])
     }
-    visible.sort((a,b)=>Number(!!a[0][4].stage)-Number(!!b[0][4].stage)||b[2]-a[2]);
+    visible.sort((a,b)=>b[2]-a[2]);
     for(const [q,pts] of visible){
      const [a,b,c,d]=pts,m=q[4];
      if(m===solid||m===backdrop){
@@ -441,7 +420,6 @@ window.createGround=function(canvas,portrait,tour){
       g.save();g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(r[0],r[1]);g.lineTo(j[0],j[1]);g.closePath();g.clip();
       g.transform(r[0]-p[0],r[1]-p[1],j[0]-p[0],j[1]-p[1],p[0],p[1]);
       if(flip){g.translate(1,1);g.scale(-1,-1)}
-      if(m===surface)g.globalAlpha=v.ink;
       if(m===video&&v.pregame)g.drawImage(video.image,0,v.program<.5?0:1024,2048,1024,-s/U,-t/V,1/U,1/V);
       else g.drawImage(m===video?logoBoard.image:m===fascia&&v.pregame?ident.image:m.image,-s/U,-t/V,1/U,1/V);
       g.restore()
@@ -462,16 +440,16 @@ window.createGround=function(canvas,portrait,tour){
        checking=false;
        if(document.hidden)return;
        const elapsed=performance.now()-start;
-       if(elapsed>115)stalls++;
+       if(elapsed>115&&elapsed<500)stalls++;
        samples++
     })
  }
  function draw(v){
    const now=performance.now(),delta=now-previous;
-   if(v.moving&&previous&&delta<1250){
+   if(v.moving&&previous&&delta<300){
      slow=delta>39?slow+1:0;
      if(slow>=2){
-       budget=Math.min(budget,delta>110?155000:delta>63?360000:740000);
+       budget=Math.min(budget,delta>110?232000:delta>63?520000:850000);
        slow=0
      }
    }

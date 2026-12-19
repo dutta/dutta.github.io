@@ -378,3 +378,33 @@ body:not(.live,.fallback) :is(.caption,.view-controls,.sill,.journey,.mast){visi
 @media(prefers-reduced-motion:no-preference){
  .cold.composited .set{animation:unveil .5s ease-out both}
 }
+
+/* Room plaque and camera controls */
+.words{row-gap:.5rem;column-gap:4vw}
+.sill{padding-block:1.31rem 1.25rem}
+.intro b{display:block;font:700 clamp(1.7rem,min(3.3vw,4.35svh),3.8rem)/1.04 Space,sans-serif;letter-spacing:-.06em;color:var(--milk)}
+.dek{margin-top:.49em;font:500 clamp(1rem,1.24vw,1.5rem)/1.38 Manrope,sans-serif;letter-spacing:-.017em;max-width:77ch;color:#c7d0dc}
+.view-controls button,.skip-flight{background:#080d15c7;box-shadow:0 2px 16px #0003}
+.skip-flight{position:fixed;bottom:6vh;right:var(--side);color:#fff;border:1px solid #ffffff82;display:none;align-items:center;border-radius:60px;padding:.62em 1.1em;z-index:12;font-size:.89rem}
+.skip-flight:hover{background:#fff;color:#111}
+:is(.approaching,.flying) .skip-flight{display:flex}
+.arrival{clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+.mast{background:linear-gradient(#050910e6,#070c1380 77%,transparent);text-shadow:0 1px 4px #000}
+.open-map{background:#0d1116b0}
+.annotation{text-shadow:0 1px 5px #000,0 1px 8px #000}
+.reading .replay span{display:none}
+.reading .replay{padding:0;justify-content:center;width:42px}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ .sill{padding-block:1.05rem 1.2rem}.words{gap:.53rem}
+ .intro b{font-size:clamp(1.53rem,6.83vw,2.41rem)}.dek{font-size:clamp(.94rem,3.8vw,1.22rem);line-height:1.33;margin-top:.44em}
+ .view-controls .replay span{display:none}
+ .view-controls .replay{padding:0;justify-content:center;width:38px}
+ .view-controls{bottom:calc(var(--actual,var(--deck)) + 13px)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ .sill{min-height:99px;padding-block:.68rem}.intro b{font-size:1.28rem}.words{gap:.25rem 1rem}.dek{font-size:.87rem;line-height:1.22;margin-top:.3em}
+}
+@media(prefers-reduced-motion:reduce){.view-controls .replay{display:none}}
+
+
+:is(.cold,.from-booth).approaching :is(.mast,.experience,.view-controls),.from-booth.map-active :is(.mast,.experience,.view-controls){transition:none}

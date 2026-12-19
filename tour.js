@@ -188,10 +188,10 @@
      c:Math.cos(a),s:Math.sin(a),se:Math.sin(e),ce:Math.cos(e),f:w*range/sw,
      u:mix(view.u,w*(small?.5:.703),q),v:mix(view.v,h*(small?.229:.452),q)}
  }
- let lastProjection='',lastView,board,depart=0;
+ let lastProjection='',lastView,depart=0;
  // Slide the desk away, following the same lens that positions the play sheet.
  window.boothCamera={
-    get scene(){return ground&&lastView&&{stadium:ground,board,view:lastView}},
+    get scene(){return ground&&lastView&&{stadium:ground,view:lastView}},
     leave(k){
       depart=k;
       window.drawTourNow()
@@ -335,7 +335,7 @@
  });
  async function initialise(){
    await Promise.allSettled([portrait.decode(),$('#speaker').decode(),document.fonts.load('400 80px Lineup'),document.fonts.load('700 30px Space'),document.fonts.load('800 40px Manrope'),document.fonts.load('400 20px Mono')]);
-   lastProjection='';board=window.scoreSystem([]);ground=window.createGround(bowl,portrait,board);measure();
+   lastProjection='';ground=window.createGround(bowl,portrait);measure();
    const jump=document.getElementById(location.hash.slice(1));
    if(!scrollY&&jump?.classList.contains('jump'))jump.scrollIntoView({behavior:'instant'})
  }

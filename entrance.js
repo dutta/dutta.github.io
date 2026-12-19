@@ -52,7 +52,7 @@
     return new Promise(resolve=>{
       let elapsed=0,last,start;
       function step(now){
-        if(ticket!==job||booth.scene?.stadium.limited)return resolve();
+        if(ticket!==job)return resolve();
         start??=now;
         if(last!=null)elapsed=Math.max((now-start)*.78,elapsed+Math.min(50,now-last));
         last=now;
@@ -74,8 +74,7 @@
      return
    }
    fromY=scrollY;lastFocus=trigger||document.activeElement;
-   const useBlend=booth.scene.stadium.limited&&!still();
-   if(!useBlend&&!pop){
+   if(!pop){
       home.classList.add('departing');await lift(ticket)
    }
    if(ticket!==job)return;
@@ -95,8 +94,7 @@
       dispose=window.startVisit(state);
       if(location.hash!=='#map'&&focus)away.querySelector('.read').focus({preventScroll:true})
    }
-   if(!still()&&(useBlend||booth.scene.stadium.limited))window.blendStadium(mountTour,new URL(url,location.href).hash==='#map');
-   else mountTour()
+   mountTour()
  }
  function back(toSheet=false){
    ++job;
