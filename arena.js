@@ -1,5 +1,5 @@
 // Stadium, turf, concourses and boards share a single camera, measured in yards.
-window.createGround=function(canvas,portrait){
+window.createGround=function(canvas,portrait,tour){
  'use strict';
  const pi=Math.PI,cos=Math.cos,sin=Math.sin,abs=Math.abs;
  let seed=8522;
@@ -188,6 +188,7 @@ window.createGround=function(canvas,portrait){
  }
  // LED walls face inwards at each end. Structural uprights double as light towers.
  for(let sign of [-1,1]){
+   if(!tour){
    // The west wall and its trim stand four yards in front of the upper deck.
    const x=sign*85+(sign<0?4:0);
    for(let y of [-22,-7,7,22])box(x-1,y-.68,14,x+1,y+.68,42,'353d47');
@@ -196,6 +197,7 @@ window.createGround=function(canvas,portrait){
    const xf=x-sign*1.67;
    quad([xf,-26*sign,42.26],[xf,26*sign,42.26],[xf,26*sign,18.55],[xf,-26*sign,18.55],sign<0?video:logoBoard);
    for(let i=-5;i<=5;i++)box(x+1.51*sign,i*4.8-.16,18,x+1.73*sign,i*4.8+.16,42.7,'3f4853');
+   }
    for(let i of [-1,1]){
     const y=i*3.083,px=sign*60;
     box(px-.085,y-.085,3.3,px+.085,y+.085,15.25,'ffcc30')
@@ -243,7 +245,16 @@ window.createGround=function(canvas,portrait){
     cut(.974,1,.105,.065,off,off,player?'ee7027':'272a2b')
    }
  }
- mountBoard({paint,quad,box});
+ if(!tour)mountBoard({paint,quad,box});
+ // In tour mode the field graphics and the score structure share the bowl's depth buffer.
+ let surface,frame;
+ if(tour){
+   surface=batch(tour.pitch);surface.dynamic=true;
+   plane(-48,-24,48,24,.045,surface,gl?1:12);
+   const start=batches.length;
+   frame=tour.install({paint,quad,box,batch});
+   for(const b of batches.slice(start))b.stage=true
+ }
  // The camera uses a shifted principal point so the same geometry can frame the copy.
  const project=(x,y,z=0)=>{const c=view,dx=x-c.x,dy=y-c.y,dz=z-c.z,l=dy*c.c-dx*c.s,D=c.d-l*c.ce-dz*c.se,k=c.f/Math.max(.3,D);
    return [c.u+(dx*c.c+dy*c.s)*k,c.v+(l*c.se-dz*c.ce)*k,k,D]};
@@ -259,11 +270,18 @@ window.createGround=function(canvas,portrait){
    attribute vec3 pos, color;
    attribute vec2 tex;
    uniform vec4 origin,rot,scale,mist;
+   uniform vec4 gantry;
+   uniform vec2 dimension;
    varying vec2 uv;
    varying vec3 shade;
    varying float dist;
    void main(){
     vec3 p=pos-origin.xyz;
+    if(gantry.w>0.){
+      vec2 point=vec2(pos.x*dimension.x,-pos.y-gantry.z);
+      p.xy=mat2(gantry.x,gantry.y,-gantry.y,gantry.x)*point-origin.xy;
+      p.z=(pos.z-17.)*dimension.y+17.-origin.z;
+    }
     float l=dot(p.xy,vec2(-rot.y,rot.x));
     float d=origin.w-l*rot.z-p.z*rot.w;
     vec2 q=vec2(dot(p.xy,rot.xy),l*rot.w-p.z*rot.z);
@@ -279,7 +297,12 @@ window.createGround=function(canvas,portrait){
    varying vec3 shade;
    varying float dist;
    void main(){
-     vec2 coords=uv;
+     if(cue.x>1.5){
+      vec4 projected=texture2D(diffuse,uv);
+      gl_FragColor=vec4(projected.rgb,projected.a*cue.y);
+      return;
+    }
+    vec2 coords=uv;
      float edge=0.;
      if(cue.x>.5){
        // One angled wipe across the display as the announcer changes frames.
@@ -299,7 +322,7 @@ window.createGround=function(canvas,portrait){
    const attr=['pos','tex','color'].map(name=>gl.getAttribLocation(prog,name)),uniform=name=>gl.getUniformLocation(prog,name);
    for(let a of attr)gl.enableVertexAttribArray(a);
    const angle=uniform('rot'),anchor=uniform('origin'),lens=uniform('scale'),mist=uniform('mist');
-   const cue=uniform('cue');
+   const cue=uniform('cue'),gantry=uniform('gantry'),dimension=uniform('dimension');
    const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),aniso=gl.getExtension('EXT_texture_filter_anisotropic');
    gl.clearColor(0,0,0,0);
    for(const b of batches){
@@ -317,7 +340,9 @@ window.createGround=function(canvas,portrait){
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
      if(aniso&&b===field)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-     gl.generateMipmap(gl.TEXTURE_2D);b.tex=tex;b.image=null
+     if(b.dynamic)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+     else gl.generateMipmap(gl.TEXTURE_2D);
+     b.tex=tex;b.image=null
    }
    return function draw(v){
     view=v;
@@ -329,14 +354,36 @@ window.createGround=function(canvas,portrait){
     gl.uniform4f(mist,v.d,Math.min(1.4,Math.max(.12,1.4-v.d*.0045)),(far+near)/(far-near),2*far*near/(far-near));
     for(let b of batches){
       if(b===(v.pregame?fascia:ident))continue;
+      if(tour){
+        if(b.stage&&v.score.height<=0)continue;
+        if(b===frame){
+          // The video structure replaces the bays behind it. Start a fresh depth pass
+          // so a corner of the old upper deck cannot pierce the face of the screen.
+          gl.clear(gl.DEPTH_BUFFER_BIT)
+        }
+        if(b.stage) {
+          gl.uniform4f(gantry,v.score.c,v.score.s,v.score.radius,1);
+          gl.uniform2f(dimension,v.score.width,v.score.height)
+        }else gl.uniform4f(gantry,0,0,0,0);
+        if((b===frame&&frame.version!==tour.version)||(b===surface&&surface.version!==tour.tick)){
+          gl.bindTexture(gl.TEXTURE_2D,b.tex);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,b===frame?tour.sign:tour.pitch);
+          if(b===frame)gl.generateMipmap(gl.TEXTURE_2D);
+          b.version=b===frame?tour.version:tour.tick
+        }
+      }
       const airing=v.pregame&&b===video,band=b===ident;
       const mat=b===video&&!airing?logoBoard:b;
-      gl.uniform3f(cue,airing?1:band?-1:0,v.program||0,v.ribbon||0);
+      if(b===surface){
+        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform3f(cue,2,v.ink,0)
+      }else gl.uniform3f(cue,airing?1:band?-1:0,v.program||0,v.ribbon||0);
       gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.bindTexture(gl.TEXTURE_2D,mat.tex);
       gl.vertexAttribPointer(attr[0],3,gl.FLOAT,false,32,0);
       gl.vertexAttribPointer(attr[1],2,gl.FLOAT,false,32,12);
       gl.vertexAttribPointer(attr[2],3,gl.FLOAT,false,32,20);
-      gl.drawArrays(gl.TRIANGLES,0,b.count)
+      gl.drawArrays(gl.TRIANGLES,0,b.count);
+      if(b===surface)gl.disable(gl.BLEND)
     }
    }
  }
@@ -348,11 +395,14 @@ window.createGround=function(canvas,portrait){
     const ratio=canvas.width/v.w;
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,v.w,v.h);
     for(let q of quads){
-      const points=[project(...q[0]),project(...q[1]),project(...q[2]),project(...q[3])];
+      if(q[4].stage&&v.score.height<=0)continue;
+      const points=q[4].stage?q.slice(0,4).map(([x,y,z])=>{
+        const m=v.score;x*=m.width;y=-y-m.radius;return project(x*m.c-y*m.s,x*m.s+y*m.c,(z-17)*m.height+17)
+      }):[project(...q[0]),project(...q[1]),project(...q[2]),project(...q[3])];
       if(points.some(p=>p[3]<.25)||points.every(p=>p[0]<0)||points.every(p=>p[1]<0)||points.every(p=>p[0]>v.w)||points.every(p=>p[1]>v.h))continue;
       visible.push([q,points,q[4]===base?2000:(q[4]===field?1000:0)+(points[0][3]+points[1][3]+points[2][3]+points[3][3])/4])
     }
-    visible.sort((a,b)=>b[2]-a[2]);
+    visible.sort((a,b)=>Number(!!a[0][4].stage)-Number(!!b[0][4].stage)||b[2]-a[2]);
     for(const [q,pts] of visible){
      const [a,b,c,d]=pts,m=q[4];
      if(m===solid){
@@ -363,6 +413,7 @@ window.createGround=function(canvas,portrait){
       g.save();g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(r[0],r[1]);g.lineTo(j[0],j[1]);g.closePath();g.clip();
       g.transform(r[0]-p[0],r[1]-p[1],j[0]-p[0],j[1]-p[1],p[0],p[1]);
       if(flip){g.translate(1,1);g.scale(-1,-1)}
+      if(m===surface)g.globalAlpha=v.ink;
       if(m===video&&v.pregame)g.drawImage(video.image,0,v.program<.5?0:1024,2048,1024,-s/U,-t/V,1/U,1/V);
       else g.drawImage(m===video?logoBoard.image:m===fascia&&v.pregame?ident.image:m.image,-s/U,-t/V,1/U,1/V);
       g.restore()
