@@ -3,7 +3,7 @@ window.scoreSystem=function(rooms){
  'use strict';
  const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
  const pitch=make(1024,512),sign=make(2048,1024);
- const system={sign,pitch,version:0,tick:0,install,label,paint};
+ const system={rooms,sign,pitch,version:0,tick:0,install,label,paint};
  function install({paint,quad,batch}){
    const display=batch(sign);
    const iron=paint(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)});
@@ -60,7 +60,7 @@ window.scoreSystem=function(rooms){
    if(id===key)return;
    id=key;system.version++;
    const g=sign.getContext('2d'),W=2048,H=1024,number=String(i+1).padStart(2,'0');
-   const {title,room,year}=rooms[i];
+   const {title,room,year}=system.rooms[i];
    const gradient=g.createLinearGradient(0,0,W,700);
    gradient.addColorStop(0,'#fb4c09');gradient.addColorStop(.5,'#ff6a22');gradient.addColorStop(1,'#e33d08');
    g.fillStyle=gradient;g.fillRect(0,0,W,H);
@@ -105,7 +105,12 @@ window.scoreSystem=function(rooms){
    g.fillStyle='#04091222';for(let y=1;y<H;y+=6)g.fillRect(0,y,W,1);
    g.fillStyle='#1413221c';for(let x=2;x<W;x+=5)g.fillRect(x,0,1,H)
  }
+ // The turf stays fixed as the camera flies. Only a new play frame needs an upload.
+ let previous;
  function paint(i,t,view){
+   const key=i+':'+t+':'+(i===9?view:0);
+   if(previous===key)return;
+   previous=key;
    const g=pitch.getContext('2d');g.resetTransform();g.clearRect(0,0,1024,512);
    g.setTransform(1024/96,0,0,1024/96,512,256);
    if(i<5)window.paintField(g,i,t,true);

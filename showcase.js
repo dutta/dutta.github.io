@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
- const dialog=$('#showcase'),viewport=$('.viewport'),controls=$('.demoControls'),permalink=$('.permalink'),back=$('.return');
+ const home=document.body,dialog=$('#showcase'),viewport=$('.viewport'),controls=$('.demoControls'),permalink=$('.permalink'),back=$('.return');
  const doors={"pave": "Film Room", "unsupervised": "Defensive Meeting Room", "nfl3d": "Ball Flight Lab", "ngs": "Replay Booth", "omaha": "Equipment Room", "game_theory": "Practice Court", "patient": "Medical Suite", "sofy4web": "Network Operations", "intellect": "Press Room", "advent": "Workshop"};
  const media={3:'advent.webp',6:'dribble.png',7:'neweyecolor.gif',8:'icu.png',9:'intel4.png'};
  const ratio={3:1050/1400,6:451/431,7:1,8:451/313,9:2368/1348};
@@ -70,7 +70,7 @@
  }
  function request(){if(!anim)anim=requestAnimationFrame(frame)}
  function frame(now){
-   anim=0;
+   anim=0;if(!home.isConnected)return;
    const v=current;if(!v?.football)return;
    const delta=Math.max(0,now-v.start);
    const progress=still()?1:Math.min(1,delta/v.duration);
@@ -139,6 +139,7 @@
    history.replaceState(null,'',current.fromAbout?'#about':'#projects');close()
  }
  function restore(){
+   if(!home.isConnected)return;
    const value=location.hash.slice(1),i=projects.findIndex((p,k)=>value===p[0]||value==='p'+k);
    if(i!==-1)display(i);
    else if(current)close();
@@ -166,6 +167,12 @@
    clearTimeout(copyID);copyID=setTimeout(()=>{status.textContent='Copy link';permalink.classList.remove('copied')},1800)
  };
  window.addEventListener('hashchange',restore);
+ window.restoreShowcase=toSheet=>{
+    if(toSheet&&current){cancelAnimationFrame(anim);anim=0;finish(current);return}
+    if(current&&!dialog.open)dialog.showModal();
+    restore();
+    if(current?.football)request()
+ };
  if(location.hash){
    const anchor=location.hash;
    restore();

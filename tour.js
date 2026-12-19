@@ -20,8 +20,9 @@
    if(el.inert===(on&&interactive))el.inert=!(on&&interactive);
    el.style.visibility=on?'visible':'hidden';alpha(el,value)
  }
- function queue(){if(!raf)raf=requestAnimationFrame(update)}
+ function queue(){if(root.isConnected&&!raf)raf=requestAnimationFrame(update)}
  function measure(){
+   if(!root.isConnected)return;
    w=screen.clientWidth;h=screen.clientHeight;
    if(!w||!h)return;
    small=matchMedia('(max-aspect-ratio: 9/10),(max-width:760px) and (orientation:portrait)').matches;
@@ -187,7 +188,16 @@
      c:Math.cos(a),s:Math.sin(a),se:Math.sin(e),ce:Math.cos(e),f:w*range/sw,
      u:mix(view.u,w*(small?.5:.703),q),v:mix(view.v,h*(small?.229:.452),q)}
  }
- let lastProjection='',lastView;
+ let lastProjection='',lastView,board,depart=0;
+ // Slide the desk away, following the same lens that positions the play sheet.
+ window.boothCamera={
+    get scene(){return ground&&lastView&&{stadium:ground,board,view:lastView}},
+    leave(k){
+      depart=k;
+      window.drawTourNow()
+    },
+    resume(){depart=0;lastProjection='';measure();window.drawTourNow()}
+ };
  function paintFieldProject(demo){
    ctx.clearRect(0,0,w,h);radiance(lastView);
    ctx.save();ctx.fillStyle='#04101542';ctx.fillRect(0,0,w,h);
@@ -195,7 +205,7 @@
    ctx.restore()
  }
  function update(){
-   raf=0;if(!layout)return;
+   raf=0;if(!layout||!root.isConnected)return;
    const live=window.exhibit;
    if(live?.football&&live.mix===1&&ground&&lastProjection===[live.index,live.angle,w,h,dpr].join(':')){
      paintFieldProject(live);return
@@ -223,7 +233,7 @@
      if(pull<1)queue();else arrival=false
    }
    const t=still?(p<1.6?1.05:p<2.6?2.15:3.5):3.5*clamp((p-.67)/2.62);
-   const zoom=range(6.77,7.7,p),match=range(.56,1.06,p)*(1-range(3.51,3.83,p));
+   const zoom=range(6.77,7.7,p)*(1-depart),match=range(.56,1.06,p)*(1-range(3.51,3.83,p));
    const human=range(3.89,4.49,p)*(1-range(5.40,5.82,p)),hero=1-range(.03,.57,p);
    root.style.setProperty('--progress',t/3.5);
    const looking=p<.18&&!still;
@@ -239,7 +249,7 @@
    show(bio,Number(atBoard),atBoard);
    const slip=Math.min(paperScroll,Math.max(0,(raw-extra-7.72)*h));
    if(p>5.8){
-     projects(p,zoom,slip*(1-range(0,.41,flight)));
+     projects(p,zoom,slip*(1-depart)*(1-range(0,.41,flight)));
      if(exit>0)show(room,1-range(0,.54,exit),false);
      room.style.transform=exit?'scale('+(1+exit*2.25)+')':'';
    }
@@ -253,6 +263,7 @@
    if(!ground)return;
    let view=camera(p,travel,zoom);
    if(exit>0)view=fly(view,demo,exit);
+   view.ratio=dpr;view.moving=depart>0||(exit>0&&exit<1);
    view.pregame=p>3.83&&p<5.84;view.compact=small?'tall':narrowWall()?'wide':'normal';
    if(view.pregame){
      view.program=window.Pregame.cue(travel,still||!atBoard);
@@ -260,7 +271,7 @@
    }
    const key=exit===1?[demo.index,demo.angle,w,h,dpr].join(':'):
      view.pregame?'pregame:'+ [p,travel,view.program,w,h,dpr].join(':'):'';
-   if(!key||key!==lastProjection)ground.draw(view);
+   if(!key||key!==lastProjection||depart)ground.draw(view);
    lastProjection=key;lastView=view;
    if(exit===1){paintFieldProject(demo);return}
    ctx.clearRect(0,0,w,h);radiance(view);
@@ -324,7 +335,9 @@
  });
  async function initialise(){
    await Promise.allSettled([portrait.decode(),$('#speaker').decode(),document.fonts.load('400 80px Lineup'),document.fonts.load('700 30px Space'),document.fonts.load('800 40px Manrope'),document.fonts.load('400 20px Mono')]);
-   lastProjection='';ground=window.createGround(bowl,portrait);measure()
+   lastProjection='';board=window.scoreSystem([]);ground=window.createGround(bowl,portrait,board);measure();
+   const jump=document.getElementById(location.hash.slice(1));
+   if(!scrollY&&jump?.classList.contains('jump'))jump.scrollIntoView({behavior:'instant'})
  }
  bowl.addEventListener('webglcontextlost',e=>{e.preventDefault();ground=null});
  bowl.addEventListener('webglcontextrestored',initialise);

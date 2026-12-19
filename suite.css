@@ -192,3 +192,25 @@ html:has(#showcase.onModal[open]){scrollbar-gutter:stable}
 .sheetSub .tourMap:before{content:'';position:absolute;inset:-.6em 0}
 .caseLinks .visit span{transition:transform .2s}
 .caseLinks .visit:hover span{transform:translateX(.16em)}
+
+/* Keep the field centered when a native dialog locks page scrolling. */
+html{scrollbar-gutter:stable}
+.departing:not(.presenting) .mast,.departing :is(.boxOffice,#showcase,#field,.identity,.story){opacity:calc(1 - var(--depart,0))!important;pointer-events:none!important}
+.departing #showcase::backdrop{opacity:calc(1 - var(--depart,0))}
+.departing .frame{scale:calc(1 + var(--depart,0)*.18)}
+.departing .boxOffice *,.departing #showcase *{pointer-events:none!important}
+html:has(.departing){overflow:hidden}
+
+/* On a software renderer, interpolate two sharp views on the compositor. */
+@keyframes carry-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.91)}}
+@keyframes carry-in{from{opacity:0;transform:scale(1.095)}to{opacity:1;transform:none}}
+@keyframes glide-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.09)}}
+@keyframes glide-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+:root[data-glide]::view-transition{background:#091019}
+:root[data-glide]::view-transition-old(root),:root[data-glide]::view-transition-new(root){
+ animation-duration:720ms;animation-timing-function:cubic-bezier(.3,0,.18,1);animation-fill-mode:both;mix-blend-mode:normal
+}
+:root[data-glide=out]::view-transition-old(root){animation-name:carry-out}
+:root[data-glide=out]::view-transition-new(root){animation-name:carry-in}
+:root[data-glide=in]::view-transition-old(root){animation-name:glide-out}
+:root[data-glide=in]::view-transition-new(root){animation-name:glide-in}

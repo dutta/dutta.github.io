@@ -1,8 +1,8 @@
-// 28 pixels per yard. Texture axes run from (-75,-40) to (75,40).
+// Draw directly at the GPU texture size. Texture axes run from (-75,-40) to (75,40).
 window.makeGrass = function () {
   const canvas = document.createElement('canvas');
-  canvas.width = 4200;
-  canvas.height = 2240;
+  canvas.width = 4096;
+  canvas.height = 2048;
   const g = canvas.getContext('2d', { alpha: false });
   const field = 80 / 3, hash = 37 / 12;
   const white = '#edf3e8';
@@ -19,7 +19,7 @@ window.makeGrass = function () {
     return grad;
   };
   const outer = [[0,'#101c1e'],[.52,'#172d2a'],[.8,'#234739'],[1,'#285441']];
-  g.setTransform(28,0,0,28,2100,1120);
+  g.setTransform(canvas.width/150,0,0,canvas.height/80,canvas.width/2,canvas.height/2);
   rect(-75,-40,150,80,'#234538');
   // Dark apron around the turf, with the team area and limit lines.
   for (const side of [-1,1]) {

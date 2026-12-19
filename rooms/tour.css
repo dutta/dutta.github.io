@@ -186,7 +186,7 @@ footer>div{display:flex;justify-content:space-between;padding:2.1em 0;border-bot
 }
 
 /* The field never scrolls out of the suite window. */
-:root{--side:4vw;--mast:clamp(66px,9.5svh,106px);--w:clamp(490px,47vw,920px);--ledge:var(--mast);--cap:52px;--deck:clamp(148px,19svh,215px);scroll-padding-top:calc(var(--ledge) + var(--cap) + 17px);scrollbar-gutter:auto}
+:root{--side:4vw;--mast:clamp(66px,9.5svh,106px);--w:clamp(490px,47vw,920px);--ledge:var(--mast);--cap:52px;--deck:clamp(148px,19svh,215px);scroll-padding-top:calc(var(--ledge) + var(--cap) + 17px);scrollbar-gutter:stable}
 body{--show:1;--window:0;--upper:0;background:#091019}
 .set,.set canvas,.shade{position:fixed;width:100%;height:100%;inset:0;pointer-events:none}
 .set{z-index:-1;background:linear-gradient(#070c18 0%,#16283f 18%,#506482 37%,#f4ad7a 53%,#2a3847 63%,#0a121d 82%)}
@@ -257,7 +257,7 @@ footer>div{font-size:.93rem}
 .arrival{pointer-events:none;z-index:10;opacity:0;position:fixed;inset:auto 0 8vh;text-align:center;font:700 clamp(1.6rem,4vw,4rem) Space;letter-spacing:-.05em;text-shadow:0 2px 14px #000}
 .arrival:before{content:attr(data-stop);display:block;color:#ff8b4e;font:400 .86rem Mono;letter-spacing:.08em;text-transform:uppercase}
 .map-active :is(.experience,.view-controls,.mast),.flying :is(.experience,.view-controls,.mast){visibility:hidden}
-.map-active .shade{opacity:0}.map-active .set{background:#0a1019}
+.map-active .shade{opacity:0}
 html:has(.flying){overflow:hidden}
 @media(max-width:1080px) {
  .mast nav{gap:1.2em}
@@ -342,4 +342,39 @@ body.overhead:not(.reading,.map-active,.flying) .caption{clip-path:none;display:
 .overhead .caption h1{font:700 clamp(1.22em,2.28vw,3.1em)/1.15 Space;color:#fff;filter:drop-shadow(0 2px 5px #030609)}
 @media (max-width:850px),(max-aspect-ratio:11/10){
  .docked:not(.map-active,.flying) .set{background:linear-gradient(#0b1425,#263c58 65%,#485d73)}
+}
+
+/* Leave the canvas alone while the interface fades out around the camera. */
+.mast,.experience,.view-controls{transition:opacity .25s ease,visibility 0s}
+:is(.approaching,.map-active,.flying) :is(.experience,.view-controls,.mast){
+ opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s .2s
+}
+.from-booth.map-active .set:before{transition:none;opacity:1}.from-booth.approaching .set:before{opacity:1}
+.set:before{content:'';position:absolute;inset:0;background:#0a1019;opacity:0;transition:opacity .65s ease}
+.map-active .set:before{opacity:1}
+.shade{transition:opacity .55s}
+#map{opacity:0;transition:opacity .2s ease,overlay .2s allow-discrete,display .2s allow-discrete}
+#map[open]{opacity:1;transition:opacity .38s ease}
+@starting-style{#map[open]{opacity:0}}
+#map .directory{animation:arrive .46s .16s ease-out both}
+#map .pin{will-change:transform}
+body:not(.live,.fallback) :is(.caption,.view-controls,.sill,.journey,.mast){visibility:hidden;opacity:0}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* On a software renderer, interpolate two sharp views on the compositor. */
+@keyframes carry-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.91)}}
+@keyframes carry-in{from{opacity:0;transform:scale(1.095)}to{opacity:1;transform:none}}
+@keyframes glide-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.09)}}
+@keyframes glide-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+:root[data-glide]::view-transition{background:#091019}
+:root[data-glide]::view-transition-old(root),:root[data-glide]::view-transition-new(root){
+ animation-duration:720ms;animation-timing-function:cubic-bezier(.3,0,.18,1);animation-fill-mode:both;mix-blend-mode:normal
+}
+:root[data-glide=out]::view-transition-old(root){animation-name:carry-out}
+:root[data-glide=out]::view-transition-new(root){animation-name:carry-in}
+:root[data-glide=in]::view-transition-old(root){animation-name:glide-out}
+:root[data-glide=in]::view-transition-new(root){animation-name:glide-in}
+.composited #map,.composited #map .directory,.composited .set:before,.composited .shade,.composited :is(.experience,.mast,.view-controls){transition:none;animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .cold.composited .set{animation:unveil .5s ease-out both}
 }

@@ -9,7 +9,7 @@ window.createGround=function(canvas,portrait,tour){
  function batch(image){const b={image,vertices:[]};batches.push(b);return b}
  function paint(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return batch(c)}
  const base=batch(window.makeDistrict()),field=batch(window.makeGrass());
- const solid=paint(2,2,g=>{g.fillStyle='white';g.fillRect(0,0,2,2)});
+ let solid=paint(2,2,g=>{g.fillStyle='white';g.fillRect(0,0,2,2)});
  function quad(a,b,c,d,material=solid,color='ffffff',u=1,v=1,s=0,t=0){
   if(!gl)quads.push([a,b,c,d,material,color,s,t,u,v]);
   else{
@@ -186,9 +186,16 @@ window.createGround=function(canvas,portrait,tour){
      band(46,37.4,46,36.5,solid,'c4cfd2')
    }
  }
+ // When the play sheet opens a room the existing field, city, seats, lights and
+ // GPU buffers remain live. Keep the end boards in their own draw group.
+ const structure=solid;
+ const backdrop=portrait?paint(2,2,g=>{g.fillStyle='white';g.fillRect(0,0,2,2)}):null;
+ if(backdrop)backdrop.home=true;
+ video.home=logoBoard.home=true;
  // LED walls face inwards at each end. Structural uprights double as light towers.
  for(let sign of [-1,1]){
-   if(!tour){
+   if(portrait){
+   solid=backdrop;
    // The west wall and its trim stand four yards in front of the upper deck.
    const x=sign*85+(sign<0?4:0);
    for(let y of [-22,-7,7,22])box(x-1,y-.68,14,x+1,y+.68,42,'353d47');
@@ -197,6 +204,7 @@ window.createGround=function(canvas,portrait,tour){
    const xf=x-sign*1.67;
    quad([xf,-26*sign,42.26],[xf,26*sign,42.26],[xf,26*sign,18.55],[xf,-26*sign,18.55],sign<0?video:logoBoard);
    for(let i=-5;i<=5;i++)box(x+1.51*sign,i*4.8-.16,18,x+1.73*sign,i*4.8+.16,42.7,'3f4853');
+   solid=structure;
    }
    for(let i of [-1,1]){
     const y=i*3.083,px=sign*60;
@@ -245,7 +253,13 @@ window.createGround=function(canvas,portrait,tour){
     cut(.974,1,.105,.065,off,off,player?'ee7027':'272a2b')
    }
  }
- if(!tour)mountBoard({paint,quad,box});
+ if(portrait){
+   solid=backdrop;
+   const first=batches.length;
+   mountBoard({paint,quad,box});
+   for(const b of batches.slice(first))b.home=true;
+   solid=structure
+ }
  // In tour mode the field graphics and the score structure share the bowl's depth buffer.
  let surface,frame;
  if(tour){
@@ -344,6 +358,10 @@ window.createGround=function(canvas,portrait,tour){
      else gl.generateMipmap(gl.TEXTURE_2D);
      b.tex=tex;b.image=null
    }
+   // Let the depth test discard obscured parts of the grass and surrounding city.
+   const order=[...batches.filter(b=>b!==field&&b!==base&&!b.stage&&b!==surface),field,base,
+       ...batches.filter(b=>b.stage||b===surface)];
+   let light=false;
    return function draw(v){
     view=v;
     if(v.pregame)loadBoard(v.compact);
@@ -352,10 +370,18 @@ window.createGround=function(canvas,portrait,tour){
     gl.uniform4f(lens,2*v.f/v.w,-2*v.f/v.h,v.u*2/v.w-1,1-v.v*2/v.h);
     const near=Math.max(1.35,v.d*.46-32),far=1160;
     gl.uniform4f(mist,v.d,Math.min(1.4,Math.max(.12,1.4-v.d*.0045)),(far+near)/(far-near),2*far*near/(far-near));
-    for(let b of batches){
+    if(light!==!!v.fast){
+      light=!!v.fast;
+      gl.bindTexture(gl.TEXTURE_2D,field.tex);
+      if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,light?1:Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,light?gl.LINEAR_MIPMAP_NEAREST:gl.LINEAR_MIPMAP_LINEAR)
+    }
+    for(let b of order){
       if(b===(v.pregame?fascia:ident))continue;
       if(tour){
-        if(b.stage&&v.score.height<=0)continue;
+        if(b.home&&v.score)continue;
+        if(b.stage&&!(v.score?.height>0))continue;
+        if(b===surface&&!(v.ink>.001))continue;
         if(b===frame){
           // The video structure replaces the bays behind it. Start a fresh depth pass
           // so a corner of the old upper deck cannot pierce the face of the screen.
@@ -395,7 +421,9 @@ window.createGround=function(canvas,portrait,tour){
     const ratio=canvas.width/v.w;
     g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,v.w,v.h);
     for(let q of quads){
-      if(q[4].stage&&v.score.height<=0)continue;
+      if(q[4].home&&v.score)continue;
+      if(q[4].stage&&!(v.score?.height>0))continue;
+      if(q[4]===surface&&!(v.ink>.001))continue;
       const points=q[4].stage?q.slice(0,4).map(([x,y,z])=>{
         const m=v.score;x*=m.width;y=-y-m.radius;return project(x*m.c-y*m.s,x*m.s+y*m.c,(z-17)*m.height+17)
       }):[project(...q[0]),project(...q[1]),project(...q[2]),project(...q[3])];
@@ -405,7 +433,7 @@ window.createGround=function(canvas,portrait,tour){
     visible.sort((a,b)=>Number(!!a[0][4].stage)-Number(!!b[0][4].stage)||b[2]-a[2]);
     for(const [q,pts] of visible){
      const [a,b,c,d]=pts,m=q[4];
-     if(m===solid){
+     if(m===solid||m===backdrop){
       g.fillStyle='#'+q[5];g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.fill();continue
      }
      const s=q[6],t=q[7],U=q[8]-s,V=q[9]-t;
@@ -421,5 +449,38 @@ window.createGround=function(canvas,portrait,tour){
     }
    }
  }
- return {draw:gl?setupGL():setupCanvas(),project,lights}
+ // Drop render resolution only while flying on a slow device. Text and controls
+ // stay at CSS resolution. A settled camera always gets a full-resolution draw.
+ const paintFrame=gl?setupGL():setupCanvas();
+ let budget=1450000,previous=0,slow=0,samples=0,stalls=0,checking=false;
+ // Measure the time the browser needs to present frames, including delayed
+ // graphics work. Do not infer speed from a platform or browser name.
+ function sample(start){
+    if(checking||samples>=12||document.hidden)return;
+    checking=true;
+    requestAnimationFrame(()=>{
+       checking=false;
+       if(document.hidden)return;
+       const elapsed=performance.now()-start;
+       if(elapsed>115)stalls++;
+       samples++
+    })
+ }
+ function draw(v){
+   const now=performance.now(),delta=now-previous;
+   if(v.moving&&previous&&delta<1250){
+     slow=delta>39?slow+1:0;
+     if(slow>=2){
+       budget=Math.min(budget,delta>110?155000:delta>63?360000:740000);
+       slow=0
+     }
+   }
+   previous=v.moving?now:0;
+   const ratio=Math.min(v.ratio||1,v.moving?Math.sqrt(budget/(v.w*v.h)):Infinity);
+   v.fast=!!v.moving&&budget<1000000;
+   const W=Math.round(v.w*ratio),H=Math.round(v.h*ratio);
+   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+   paintFrame(v);sample(now)
+ }
+ return {draw,project,lights,get limited(){return !gl||budget<200000||stalls>=2}}
 };
