@@ -9,8 +9,8 @@ body{background:var(--night);color:var(--milk);font:500 16px/1.5 Manrope,Arial,s
 a,button{color:inherit;text-decoration:none;font:inherit;letter-spacing:inherit;cursor:pointer;touch-action:manipulation}
 button{background:none;border:0}
 a:focus-visible,button:focus-visible{outline:3px solid var(--fire);outline-offset:4px}
-img,video,svg{display:block;max-width:100%;height:auto}
-svg{height:1.35em;width:1.35em;flex:none}
+img,video{display:block;max-width:100%;height:auto}
+:where(.mast,.entry,dialog,footer) svg{display:block;max-width:100%;height:1.35em;width:1.35em;flex:none}
 ::selection{background:#c7420d;color:white}
 h1,h2,h3{font-family:Space,Manrope,Arial,sans-serif;font-weight:700;letter-spacing:-.06em;line-height:1.025}
 h1 em,h2 em{color:var(--fire);font-style:normal}
@@ -177,8 +177,12 @@ aside strong{letter-spacing:.09em;font-size:.85rem;color:#595e62;margin-bottom:1
 .tech-card{border-top:1px solid var(--line);padding-block:.74em}
 .tech-sub{font-weight:500}
 .content :is(.img-wrap,.img-wide){margin:1.4em auto}
-.plotly-container{background:white;border-radius:8px}
-.plotly-graph-div{height:clamp(440px,46vw,670px);width:100%;min-width:600px}
+.plotly-container{background:white;border-radius:8px;container-type:inline-size}
+.replay-caption{font:600 1em/1.46 Space,sans-serif;letter-spacing:-.025em;padding:1em;border-bottom:1px solid var(--line)}
+.replay-caption small{display:block;color:var(--burn);font:400 .76rem/1.5 Mono,monospace;margin-bottom:.44rem}
+.plotly-graph-div{height:420px;height:calc(44.42cqi + 59px);width:100%}
+.plotly-graph-div a{color:inherit;text-decoration:none}
+@container(max-width:390px){.plotly-graph-div{height:calc(44.42cqi + 85px)}}
 .divider{display:none}
 footer{padding:0 var(--side);background:radial-gradient(ellipse at 80% 100%,#243343,transparent 55%);color:var(--milk)}
 footer>div{display:flex;justify-content:space-between;padding:2.1em 0;border-bottom:1px solid #fff3;gap:1em}
