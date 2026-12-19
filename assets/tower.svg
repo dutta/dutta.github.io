@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="1100" viewBox="0 0 200 1100">
+<defs>
+  <linearGradient id="rail">
+    <stop stop-color="#020508"/><stop offset=".08" stop-color="#8793a2"/><stop offset=".18" stop-color="#343f4d"/><stop offset=".25" stop-color="#1a222c"/>
+    <stop offset=".59" stop-color="#070c13"/><stop offset=".7" stop-color="#0c121b"/><stop offset=".73" stop-color="#465364"/><stop offset=".86" stop-color="#212a36"/><stop offset="1" stop-color="#07080c"/>
+  </linearGradient>
+  <linearGradient id="orange">
+    <stop stop-color="#03060a"/><stop offset=".09" stop-color="#373e47"/><stop offset=".28" stop-color="#1c1d21"/><stop offset=".68" stop-color="#120e0c"/><stop offset=".88" stop-color="#482920"/><stop offset=".96" stop-color="#af6143"/><stop offset="1" stop-color="#1d110c"/>
+  </linearGradient>
+  <linearGradient id="flange" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#a2b0c1"/><stop offset=".09" stop-color="#435262"/><stop offset=".14" stop-color="#242f3d"/><stop offset=".56" stop-color="#18212b"/><stop offset=".69" stop-color="#0c1119"/><stop offset=".76" stop-color="#323d49"/><stop offset=".84" stop-color="#121820"/><stop offset="1" stop-color="#020306"/>
+  </linearGradient>
+  <linearGradient id="face" x1="0" y1="0" x2="0.1" y2="1">
+    <stop stop-color="#37404e"/><stop offset=".17" stop-color="#202833"/><stop offset=".52" stop-color="#141b24"/><stop offset=".92" stop-color="#0b1016"/><stop offset="1" stop-color="#232932"/>
+  </linearGradient>
+  <linearGradient id="perforation" x1="0" y1="0" x2=".23" y2="1">
+    <stop stop-color="#556070"/><stop offset=".19" stop-color="#313944"/><stop offset=".95" stop-color="#131b22"/><stop offset="1" stop-color="#030509"/>
+  </linearGradient>
+  <radialGradient id="driver">
+    <stop stop-color="#0c121a"/><stop offset=".25" stop-color="#202a37"/><stop offset=".3" stop-color="#020405"/><stop offset=".65" stop-color="#05090f"/><stop offset=".74" stop-color="#25303b"/><stop offset=".87" stop-color="#03050a"/><stop offset=".96" stop-color="#0a0f16"/><stop offset="1" stop-color="#0e141a" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="warm">
+    <stop stop-color="#ff6727" stop-opacity=".95"/><stop offset=".22" stop-color="#fa450c" stop-opacity=".65"/><stop offset=".7" stop-color="#ff611e" stop-opacity=".14"/><stop offset="1" stop-color="#ff6313" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="holes" width="4" height="7" patternUnits="userSpaceOnUse">
+    <path d="M0 0h4v7H0Z" fill="#5d6c7d" opacity=".18"/>
+    <circle cx="1" cy="1.7" r="1.24" fill="#010204"/>
+    <circle cx="3" cy="5.2" r="1.24" fill="#010204"/>
+  </pattern>
+  <g id="bolt">
+    <circle r="3.7" fill="#080d12"/><circle cy="-.6" r="2.65" fill="url(#flange)"/><path d="M-1-1.8H1" stroke="#98a8b9" stroke-width="1"/>
+  </g>
+  <g id="brace">
+    <path d="M15 123 182 3 M15 3 182 123" fill="none" stroke="#060a10" stroke-width="14"/>
+    <path d="M15 121 182 1 M15 1 182 121" fill="none" stroke="#222c39" stroke-width="9"/>
+    <path d="M15 116 182-4 M15-4 182 116" fill="none" stroke="#65717f" stroke-width="1.8"/>
+    <path d="M10 8h176" stroke="#0a0e14" stroke-width="13"/>
+    <path d="M10 2H186v6H10Z" fill="url(#flange)"/>
+    <path d="M77 52H120V71H77Z" fill="url(#flange)"/>
+    <use xlink:href="#bolt" x="89" y="61"/><use xlink:href="#bolt" x="108" y="61"/>
+  </g>
+  <g id="joint">
+   <path d="M6 0H32L35 5V24L31 27H6Z" fill="url(#flange)" stroke="#06090e"/>
+   <use xlink:href="#bolt" x="13" y="6"/><use xlink:href="#bolt" x="26" y="6"/>
+   <use xlink:href="#bolt" x="13" y="17"/><use xlink:href="#bolt" x="26" y="17"/>
+  </g>
+  <g id="pair"><use xlink:href="#joint"/><use xlink:href="#joint" transform="translate(200) scale(-1 1)"/></g>
+  <g id="diode">
+    <circle r="14" fill="url(#warm)"/>
+    <circle r="2.6" fill="#fe6328"/><circle r="1.65" fill="#ffe69e"/>
+  </g>
+  <g id="box">
+    <rect x="31" y="0" width="138" height="76" rx="5" fill="#030508"/>
+    <path d="M36 0H164L167 4V68L162 73H37L33 68V4Z" fill="url(#face)" stroke="#04070a" stroke-width="2"/>
+    <path d="M34 5 38 1H162l4 4" fill="none" stroke="#64717e" stroke-width="1.8"/>
+    <rect x="39" y="6" rx="3" width="122" height="59" fill="#05060a" stroke="#0c1118" stroke-width="3"/>
+    <rect x="41" y="8" width="118" height="54" rx="2" fill="url(#perforation)"/>
+    <circle cx="70" cy="35" r="26.5" fill="url(#driver)"/>
+    <circle cx="130" cy="35" r="26.5" fill="url(#driver)"/>
+    <rect x="41" y="8" width="118" height="54" rx="2" fill="url(#holes)"/>
+    <path d="M41 10V62H158" stroke="#455264" stroke-width="1.2" opacity=".6" fill="none"/>
+    <path d="M39 70H161" stroke="#343a45" stroke-width="1.5"/>
+    <path d="M99 8V62" stroke="#080d13" stroke-width="3" opacity=".6"/>
+    <rect x="92" y="53" width="16" height="9" fill="#020409"/>
+    <path d="M96 56H104" stroke="#89939e" stroke-width="2"/>
+    <path d="M29 13H40V60H29Z" fill="url(#rail)"/>
+    <path d="M160 13H171V60H160Z" fill="url(#orange)"/>
+    <use xlink:href="#bolt" x="34.5" y="18"/><use xlink:href="#bolt" x="34.5" y="54"/>
+    <use xlink:href="#bolt" x="165.5" y="18"/><use xlink:href="#bolt" x="165.5" y="54"/>
+    <path d="M163 6V64" stroke="#eb8a60" stroke-width="1" opacity=".52"/>
+    <path d="M37 68 40 72H160L163 68" fill="none" stroke="#0a0c10" stroke-width="3"/>
+  </g>
+  <g id="end">
+    <rect x="2" y="0" width="196" height="23" fill="url(#flange)" stroke="#0a1018"/>
+    <use xlink:href="#bolt" x="43" y="10"/><use xlink:href="#bolt" x="156" y="10"/>
+    <use xlink:href="#pair"/>
+    <path d="M57 22V35L64 41H136L143 35V22Z" fill="url(#flange)" stroke="#05080b"/>
+    <path d="M67 27H133V34H67Z" fill="#070a0f"/>
+    <path d="M73 28H127" stroke="#673221" stroke-width="2"/>
+    <use xlink:href="#diode" x="69" y="30"/>
+    <use xlink:href="#diode" x="131" y="30"/>
+  </g>
+</defs>
+<g>
+  <use xlink:href="#brace" y="10"/><use xlink:href="#brace" y="130"/>
+  <use xlink:href="#brace" y="250"/><use xlink:href="#brace" y="370"/>
+  <use xlink:href="#brace" y="490"/><use xlink:href="#brace" y="610"/>
+  <use xlink:href="#brace" y="730"/><use xlink:href="#brace" y="850"/>
+  <use xlink:href="#brace" y="970"/>
+  <path d="M21 10V1090H32V10Z M168 10V1090H181V10Z" fill="#070d14"/>
+  <path d="M7 0H25V1100H7Z" fill="url(#rail)"/>
+  <path d="M175 0H199V1100H175Z" fill="url(#orange)"/>
+  <path d="M3 15V1080M173 15V1080" stroke="#242d39" stroke-width="3"/>
+  <path d="M192 15V1080" stroke="#ff7b46" stroke-width="1.5" opacity=".45"/>
+  <use xlink:href="#end"/><use xlink:href="#end" transform="translate(0 1100) scale(1 -1)"/>
+  <use xlink:href="#pair" y="123"/><use xlink:href="#pair" y="243"/>
+  <use xlink:href="#pair" y="363"/><use xlink:href="#pair" y="483"/>
+  <use xlink:href="#pair" y="603"/><use xlink:href="#pair" y="723"/>
+  <use xlink:href="#pair" y="843"/><use xlink:href="#pair" y="963"/>
+  <path d="M44 16V102L65 158M156 16V102L135 158M69 38 42 158M131 38 158 158" fill="none" stroke="#060a10" stroke-width="7"/>
+  <path d="M43 16V102L64 158M155 16V102L134 158M68 38 41 158M130 38 157 158" fill="none" stroke="#727d8d" stroke-width="1.7"/>
+  <rect x="29" y="134" width="142" height="24" rx="3" fill="url(#flange)" stroke="#05070c"/>
+  <use xlink:href="#bolt" x="42" y="144"/><use xlink:href="#bolt" x="158" y="144"/>
+  <path d="M50 968Q87 1016 137 964M61 954Q143 1046 171 871M17 780Q17 1072 136 919" fill="none" stroke="#04070c" stroke-width="6"/>
+  <path d="M50 970Q87 1018 137 966M61 957Q143 1049 171 874M17 783Q17 1075 136 922" fill="none" stroke="#434c58" stroke-width="1.3"/>
+  <path d="M35 146H165V935L145 960H55L35 935Z" fill="#03060b"/>
+  <use xlink:href="#box" y="156"/><use xlink:href="#box" y="234"/>
+  <use xlink:href="#box" y="312"/><use xlink:href="#box" y="390"/>
+  <use xlink:href="#box" y="468"/><use xlink:href="#box" y="546"/>
+  <use xlink:href="#box" y="624"/><use xlink:href="#box" y="702"/>
+  <use xlink:href="#box" transform="translate(2 780) scale(.98 .94)"/>
+  <use xlink:href="#box" transform="translate(5 854) scale(.95 .77)"/>
+  <use xlink:href="#box" transform="translate(8 915) scale(.92 .54)"/>
+  <rect x="44" y="956" width="112" height="15" rx="3" fill="url(#flange)"/>
+  <use xlink:href="#bolt" x="56" y="963"/><use xlink:href="#bolt" x="144" y="963"/>
+  <use xlink:href="#diode" x="97" y="145"/><use xlink:href="#diode" x="107" y="145"/>
+  <use xlink:href="#diode" x="20" y="393"/><use xlink:href="#diode" x="20" y="753"/>
+</g>
+</svg>
